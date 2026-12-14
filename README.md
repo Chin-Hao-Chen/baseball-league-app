@@ -10,9 +10,24 @@ cp .env.example .env   # 填入 Supabase URL 與 publishable key
 npx expo start
 ```
 
+## 在手機上試用
+
+1. 手機安裝 Expo Go（App Store／Google Play）。
+2. 電腦安裝 Node.js 22 以上，然後：
+   ```bash
+   git clone https://github.com/Chin-Hao-Chen/baseball-league-app
+   cd baseball-league-app
+   npm install
+   cp .env.example .env   # 把 EXPO_PUBLIC_SUPABASE_KEY 換成 publishable key
+   npx expo start
+   ```
+3. 用手機相機掃終端機上的 QR code，就會在 Expo Go 打開 App。
+
 ## 結構
 
-- `src/app/(tabs)/` 四個分頁：探索、我的賽程、管理、個人
+- `src/app/(tabs)/` 四個分頁：探索、我的賽程（簽到）、管理、個人（認領、轉會）
+- `src/app/league`、`competition`、`game` 球迷看的聯盟、聯賽（賽程、排名）、比賽頁
+- `src/app/manage/` 聯盟管理（聯賽、邀請、審核報名、排賽程、比分）與俱樂部管理（回覆邀請、球隊名單、球員與認領碼、報名、轉會審核）
 - `src/app/sign-in.tsx` Email 登入連結（之後可改回 6 位數驗證碼）
 - `src/app/auth-callback.tsx` 點了登入連結後完成登入
 - `src/lib/supabase.ts` Supabase client

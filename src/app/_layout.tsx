@@ -13,10 +13,10 @@ export default function RootLayout() {
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: true, title: '登入' }} />
-          <Stack.Screen name="auth-callback" />
+        <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', title: '' }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: '登入' }} />
+          <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
         </Stack>
       </ThemeProvider>
     </AuthProvider>
