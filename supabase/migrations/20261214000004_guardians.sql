@@ -35,8 +35,7 @@ create policy "guardians remove" on public.player_guardians for delete
   using (user_id = auth.uid() or private.is_club_admin(private.player_club(player_id)));
 
 -- 出勤：家長也能看到孩子隊友的出勤人數
-drop policy "attendance read" on public.game_attendance;
-create policy "attendance read" on public.game_attendance for select
+alter policy "attendance read" on public.game_attendance
   using (private.is_own_player(player_id)
          or private.is_club_admin(private.player_club(player_id))
          or exists (select 1 from public.team_rosters r1
