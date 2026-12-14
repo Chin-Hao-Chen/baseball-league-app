@@ -38,7 +38,7 @@ export function Screen({
       <SafeAreaView style={styles.fill} edges={tab ? ['top'] : []}>
         <ScrollView
           stickyHeaderIndices={title ? [0] : undefined}
-          contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 56 : Spacing.two) : Spacing.two }]}>
+          contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 80 : Spacing.two) : Spacing.two }]}>
           {title ? (
             // 草野球式頁首：粗體大標題固定在最上方，右側放頭像
             <View style={[styles.pageHeader, { backgroundColor: theme.background }]}>
@@ -205,28 +205,29 @@ export function ListItem({
 }) {
   const theme = useTheme();
   const press = onPress ?? (href ? () => router.push(href) : undefined);
+  // 右側的元件（例如追蹤星號）放在可點區塊外面，避免網頁版出現 <button> 包 <button>
   return (
-    <Pressable
-      accessibilityRole={press ? 'button' : undefined}
-      disabled={!press}
-      onPress={press}
-      style={({ pressed }) => [
-        styles.listItem,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
-      ]}>
-      {leading}
-      <View style={{ flex: 1, gap: 2 }}>
-        <ThemedText type="headline" numberOfLines={2} style={{ fontSize: 16, lineHeight: 22, fontWeight: 800 }}>
-          {title}
-        </ThemedText>
-        {subtitle ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-            {subtitle}
+    <View style={[styles.listItem, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <Pressable
+        accessibilityRole={press ? 'button' : undefined}
+        disabled={!press}
+        onPress={press}
+        style={({ pressed }) => [styles.listItemMain, { opacity: pressed ? 0.6 : 1 }]}>
+        {leading}
+        <View style={{ flex: 1, gap: 2 }}>
+          <ThemedText type="headline" numberOfLines={2} style={{ fontSize: 16, lineHeight: 22, fontWeight: 800 }}>
+            {title}
           </ThemedText>
-        ) : null}
-      </View>
-      {trailing ?? (press ? <Icon name="chevron-forward" size={18} /> : null)}
-    </Pressable>
+          {subtitle ? (
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+              {subtitle}
+            </ThemedText>
+          ) : null}
+        </View>
+        {!trailing && press ? <Icon name="chevron-forward" size={18} /> : null}
+      </Pressable>
+      {trailing}
+    </View>
   );
 }
 
@@ -349,6 +350,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: Radius.md },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 22, paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: Line, borderStyle: 'dashed' },
   listItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: Line },
+  listItemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill, alignSelf: 'flex-start' },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: Radius.md, gap: 3, borderWidth: Line },

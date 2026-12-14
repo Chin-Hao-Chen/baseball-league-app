@@ -1,7 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useI18n } from '@/i18n';
 
 // 底部四個分頁（草野球式：黑色選中、Android 用黃色指示）；個人資料與管理功能在右上角頭像
