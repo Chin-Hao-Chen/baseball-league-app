@@ -1,12 +1,17 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { FollowButton } from '@/components/follow-button';
 import { GameAttendance } from '@/components/game-attendance';
 import { statusTone } from '@/components/game-card';
+import { CountDots, Diamond, LineScore } from '@/components/scoring/board';
+import { PlayLog } from '@/components/scoring/play-log';
 import { ThemedText } from '@/components/themed-text';
-import { Card, ErrorText, Icon, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
+import { Button, Card, ErrorText, Icon, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
+import { useAuth } from '@/lib/auth';
+import { playerLabel, useGameFeed } from '@/lib/scoring/data';
+import { battingSide, currentBatter, fieldingSide, pitcherOf, snapshot } from '@/lib/scoring/engine';
 import { supabase } from '@/lib/supabase';
 import { formatDateTime, must, useLoad } from '@/lib/use-load';
 
@@ -18,23 +23,25 @@ type Game = {
   away_score: number;
   home_team_id: string;
   away_team_id: string;
-  competition: { id: string; name: string } | null;
+  competition: { id: string; name: string; league_id: string } | null;
   venue: { name: string; address: string | null } | null;
-  home: { name: string } | null;
-  away: { name: string } | null;
+  home: { name: string; club_id: string } | null;
+  away: { name: string; club_id: string } | null;
 };
 
-// 比賽頁：逐局記錄與即時比分會在第 4 步加入
+// 比賽頁：比分、即時比分表與比賽紀錄（記分員同步後即時更新）、出勤、場地
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
-  const { data: g, error } = useLoad(
+  const { roles } = useAuth();
+  const feed = useGameFeed(id);
+  const { data: loaded, error } = useLoad(
     () =>
       must<Game>(
         supabase
           .from('games')
           .select(
-            'id, scheduled_at, status, home_score, away_score, home_team_id, away_team_id, competition:competitions(id, name), venue:venues(name, address), home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)',
+            'id, scheduled_at, status, home_score, away_score, home_team_id, away_team_id, competition:competitions(id, name, league_id), venue:venues(name, address), home:teams!games_home_team_id_fkey(name, club_id), away:teams!games_away_team_id_fkey(name, club_id)',
           )
           .eq('id', id)
           .single(),
@@ -42,7 +49,15 @@ export default function GameScreen() {
     [id],
   );
 
+  // 即時更新的比分與狀態以 feed 為準
+  const g = loaded && feed.ctx ? { ...loaded, status: feed.ctx.game.status, home_score: feed.ctx.game.home_score, away_score: feed.ctx.game.away_score } : loaded;
   const played = g && (g.status === 'final' || g.status === 'live');
+  const canScore =
+    !!g &&
+    (g.status === 'scheduled' || g.status === 'live') &&
+    ((!!roles.league && roles.league.id === g.competition?.league_id) || (!!roles.club && (roles.club.id === g.home?.club_id || roles.club.id === g.away?.club_id)));
+  const st = feed.state;
+  const fctx = feed.ctx;
   const white = { color: '#fff' };
   const dim = { color: 'rgba(255,255,255,0.7)' };
 
@@ -88,6 +103,38 @@ export default function GameScreen() {
               </ThemedText>
             </View>
           </Card>
+          {canScore ? (
+            <Button label={g.status === 'live' ? t('score.resume') : t('score.start')} icon="create-outline" onPress={() => router.push(`/score/${g.id}`)} />
+          ) : null}
+          {st && fctx ? (
+            <Section title={g.status === 'live' ? t('score.liveTitle') : t('score.log')}>
+              <LineScore
+                names={[fctx.game.away?.name ?? '?', fctx.game.home?.name ?? '?']}
+                snap={snapshot(st)}
+                score={st.score}
+                innings={st.innings}
+                final={g.status === 'final'}
+              />
+              {g.status === 'live' && !st.over ? (
+                <Card style={{ gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' }}>
+                    <CountDots balls={st.balls} strikes={st.strikes} outs={st.outs} />
+                    <Diamond size={100} bases={st.bases.map((b) => b !== null)} />
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t(st.top ? 'score.top' : 'score.bottom', { n: st.inning })}
+                  </ThemedText>
+                  <ThemedText type="smallBold">
+                    {t('score.atBat')}: {playerLabel(fctx.players, currentBatter(st))} · {t('score.pitching')}: {playerLabel(fctx.players, pitcherOf(st, fieldingSide(st)))}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {(battingSide(st) === 0 ? fctx.game.away?.name : fctx.game.home?.name) ?? ''}
+                  </ThemedText>
+                </Card>
+              ) : null}
+              <PlayLog log={st.log} players={fctx.players} limit={30} />
+            </Section>
+          ) : null}
           <GameAttendance gameId={g.id} homeTeamId={g.home_team_id} awayTeamId={g.away_team_id} />
           {g.venue ? (
             <Section title={t('game.venue')}>

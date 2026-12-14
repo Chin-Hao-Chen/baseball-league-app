@@ -62,8 +62,9 @@ export function Screen({
 
 export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: 'brand' | 'accent' }) {
   const theme = useTheme();
-  const bg = tone === 'brand' ? theme.brand : tone === 'accent' ? theme.accent : theme.backgroundElement;
-  return <View style={[styles.card, { backgroundColor: bg, borderColor: tone ? bg : theme.border }, style]}>{children}</View>;
+  // 主視覺卡片固定用深色（深色模式也一樣），上面的白字才看得清楚
+  const bg = tone === 'brand' ? '#111111' : tone === 'accent' ? theme.accent : theme.backgroundElement;
+  return <View style={[styles.card, { backgroundColor: bg, borderColor: tone ? (tone === 'brand' ? theme.border : bg) : theme.border }, style]}>{children}</View>;
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
