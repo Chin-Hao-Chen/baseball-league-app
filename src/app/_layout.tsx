@@ -1,11 +1,12 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { I18nProvider, useI18n } from '@/i18n';
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +24,16 @@ function AppStack() {
   const colorScheme = useColorScheme();
   const { t } = useI18n();
   const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
+  const { session, onboarded } = useAuth();
+  const pathname = usePathname();
+
+  // 第一次登入後顯示引導頁（選身分、連結球員檔案）
+  useEffect(() => {
+    if (!session || onboarded !== false) return;
+    if (['/welcome', '/sign-in', '/auth-callback'].includes(pathname)) return;
+    router.push('/welcome');
+  }, [session, onboarded, pathname]);
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
@@ -30,6 +41,7 @@ function AppStack() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: t('signIn.title') }} />
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ presentation: 'modal', gestureEnabled: false, headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

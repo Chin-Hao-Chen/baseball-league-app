@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, EmptyState, ErrorText, Field, IconTile, ListItem, Screen, Section, type IconName } from '@/components/ui';
+import { Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, type IconName } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -15,10 +15,7 @@ export default function ManageScreen() {
   if (!session) {
     return (
       <Screen tab title={t('manage.title')} subtitle={t('manage.subtitle')}>
-        <Card>
-          <EmptyState icon="shield-checkmark-outline" text={t('manage.signedOut')} />
-          <Button icon="log-in-outline" label={t('common.signIn')} onPress={() => router.push('/sign-in')} />
-        </Card>
+        <SignInPrompt icon="shield-checkmark-outline" text={t('manage.signedOut')} />
       </Screen>
     );
   }

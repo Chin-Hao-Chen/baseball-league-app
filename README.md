@@ -40,3 +40,9 @@ npx expo start
 - 登入目前用 Supabase 內建寄信的「登入連結」。Authentication > URL Configuration > Redirect URLs 需要加入 `baseballleagueapp://**`（正式 App）與 `exp://**`（Expo Go 開發用）。
 - 免費方案用內建寄信不能改信件範本；之後要改成 6 位數驗證碼，需先接自己的寄信服務（SMTP），再在 Magic Link 範本加入 `{{ .Token }}`。
 - 權限輔助函式放在 `private` schema，不對外開放；對外的 RPC 只有 `respond_invitation`、`claim_player`、`decide_transfer`，函式內自行檢查權限。
+
+## 登入與連結球員
+
+- 登入：輸入 Email，收信點連結（Supabase 內建寄信，免費方案每小時寄信數有限）。登入後會回到原本的頁面。
+- 第一次登入會出現引導頁，選擇球員／球迷／管理者。
+- 俱樂部新增球員時填上球員的 Email，球員用同一個 Email 登入後會看到「這是你嗎？」，按確認才會連結。沒有 Email 的球員仍可用認領碼。

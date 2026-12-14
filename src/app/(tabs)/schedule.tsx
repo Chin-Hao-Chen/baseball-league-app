@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
+import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, EmptyState, ErrorText, Icon, Screen, Segmented } from '@/components/ui';
+import { EmptyState, ErrorText, Icon, Screen, Segmented } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -67,10 +67,7 @@ export default function ScheduleScreen() {
   return (
     <Screen tab title={t('schedule.title')} subtitle={t('schedule.subtitle')}>
       {!session ? (
-        <Card>
-          <EmptyState icon="calendar-outline" text={t('schedule.signedOut')} />
-          <Button icon="log-in-outline" label={t('common.signIn')} onPress={() => router.push('/sign-in')} />
-        </Card>
+        <SignInPrompt icon="calendar-outline" text={t('schedule.signedOut')} />
       ) : !playerId ? (
         <EmptyState icon="link-outline" text={t('schedule.noPlayer')} />
       ) : (

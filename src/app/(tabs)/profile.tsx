@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PlayerLink } from '@/components/player-link';
+import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { Button, Card, ErrorText, Field, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
@@ -13,11 +14,8 @@ import { must, useLoad } from '@/lib/use-load';
 const languages = (Object.keys(languageNames) as Lang[]).map((value) => ({ value, label: languageNames[value] }));
 
 export default function ProfileScreen() {
-  const { session, roles, refreshRoles, signOut } = useAuth();
+  const { session, roles, signOut } = useAuth();
   const { t, lang, setLang } = useI18n();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const languagePicker = (
     <Section title={t('profile.language')}>
@@ -28,23 +26,10 @@ export default function ProfileScreen() {
   if (!session) {
     return (
       <Screen tab title={t('profile.title')}>
-        <Card>
-          <IconTile name="person" />
-          <ThemedText themeColor="textSecondary">{t('profile.signedOut')}</ThemedText>
-          <Button icon="log-in-outline" label={t('profile.signInOrUp')} onPress={() => router.push('/sign-in')} />
-        </Card>
+        <SignInPrompt icon="person-circle-outline" text={t('profile.signedOut')} />
         {languagePicker}
       </Screen>
     );
-  }
-
-  async function claim() {
-    setBusy(true);
-    setError(null);
-    const { error } = await supabase.rpc('claim_player', { p_code: code.trim() });
-    setBusy(false);
-    if (error) setError(error.message);
-    else await refreshRoles();
   }
 
   const email = session.user.email ?? '';
@@ -67,14 +52,7 @@ export default function ProfileScreen() {
         <TransferRequest playerId={roles.player.id} fromClubId={roles.player.club_id} />
       ) : (
         <Section title={t('profile.claim')}>
-          <Card>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('profile.claimHint')}
-            </ThemedText>
-            <Field label={t('profile.claimCode')} value={code} onChangeText={setCode} autoCapitalize="none" />
-            <ErrorText message={error} />
-            <Button icon="link" label={t('profile.claimButton')} onPress={claim} busy={busy} disabled={code.trim().length < 6} />
-          </Card>
+          <PlayerLink />
         </Section>
       )}
       {languagePicker}

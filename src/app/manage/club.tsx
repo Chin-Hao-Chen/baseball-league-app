@@ -29,7 +29,7 @@ type Player = {
   first_name: string;
   last_name: string;
   user_id: string | null;
-  player_private: { claim_code: string | null } | null;
+  player_private: { claim_code: string | null; email: string | null } | null;
   team_rosters: { team_id: string }[];
 };
 
@@ -74,7 +74,7 @@ export default function ManageClubScreen() {
       must<Player[]>(
         supabase
           .from('players')
-          .select('id, first_name, last_name, user_id, player_private(claim_code), team_rosters(team_id)')
+          .select('id, first_name, last_name, user_id, player_private(claim_code, email), team_rosters(team_id)')
           .eq('club_id', clubId)
           .order('last_name'),
       ),
@@ -221,9 +221,12 @@ export default function ManageClubScreen() {
             key={p.id}
             leading={<TeamBadge name={`${p.first_name} ${p.last_name}`} size={36} />}
             title={`${p.first_name} ${p.last_name}`}
-            subtitle={
-              p.team_rosters.length === 0 ? t('manageClub.unassigned') : t('manageClub.teamsCount', { n: p.team_rosters.length })
-            }
+            subtitle={[
+              p.team_rosters.length === 0 ? t('manageClub.unassigned') : t('manageClub.teamsCount', { n: p.team_rosters.length }),
+              !p.user_id ? p.player_private?.email : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             trailing={
               p.user_id ? (
                 <Pill label={t('manageClub.claimed')} tone="success" />
@@ -314,6 +317,7 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [birthYear, setBirthYear] = useState('');
+  const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
@@ -324,11 +328,12 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
       .single();
     if (error) return setError(error.message);
     // 個資與認領碼另存一張表，只有俱樂部管理員和球員本人看得到
-    const res = await supabase.from('player_private').insert({ player_id: data.id, birth_year: Number(birthYear) || null });
+    const res = await supabase.from('player_private').insert({ player_id: data.id, birth_year: Number(birthYear) || null, email: email.trim().toLowerCase() || null });
     setError(res.error ? res.error.message : null);
     setFirst('');
     setLast('');
     setBirthYear('');
+    setEmail('');
     onDone();
   }
 
@@ -347,6 +352,15 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
               <Field label={t('manageClub.lastName')} value={last} onChangeText={setLast} />
             </Grow>
           </Row>
+          <Field
+            label={`${t('manageClub.email')} (${t('common.optional')})`}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            placeholder="name@example.com"
+          />
           <Field
             label={`${t('manageClub.birthYear')} (${t('common.optional')})`}
             value={birthYear}

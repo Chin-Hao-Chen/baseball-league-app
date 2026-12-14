@@ -7,6 +7,8 @@ export const en = {
     optional: 'optional', loading: 'Loading…',
   },
   errors: {
+    rateLimit: 'Too many emails were sent. Please wait a few minutes and try again.',
+    alreadyLinked: 'Your account is already linked to a player.',
     permission: "You don't have permission to do this.",
     duplicate: 'This already exists.',
     oneLeague: 'Each account can create only one league.',
@@ -56,6 +58,7 @@ export const en = {
     editScore: 'Update score', runs: '{team} runs',
   },
   manageClub: {
+    email: 'Email', emailHint: 'With an email, the player is linked automatically after confirming at sign-in.', waiting: 'Waiting for sign-in',
     invitations: 'League invitations', invitedBy: '{league} invited your club',
     transfers: 'Transfer requests', transferFrom: 'Wants to join from {club}',
     leagues: 'Leagues', noLeagues: 'Not in a league yet. Invitations will appear at the top of this page.',
@@ -63,7 +66,7 @@ export const en = {
     newTeam: 'New team', teamName: 'Team name', teamPlaceholder: 'e.g. First team',
     enter: 'Enter competitions', enterButton: 'Enter',
     claimed: 'Linked', claimCode: 'Claim code {code}', teamsCount: '{n} teams', summary: '{n} total · {u} without a team',
-    newPlayer: 'New player', newPlayerHint: 'A claim code is created. Give it to the player so they can link their account.',
+    newPlayer: 'New player', newPlayerHint: 'Add the player’s email and they’ll be linked when they sign in. Otherwise share the claim code shown in the list.',
     firstName: 'First name', lastName: 'Last name', birthYear: 'Year of birth',
   },
   manageTeam: {
@@ -78,10 +81,22 @@ export const en = {
     transfer: 'Change club', transferPending: 'Waiting for {club} to approve your transfer.', transferCancel: 'Cancel request',
     transferTo: 'New club', transferRequest: 'Request to join {club}',
   },
+  welcome: {
+    title: 'Welcome!', subtitle: 'How will you use the app? You can change this later.',
+    player: 'I play for a club', playerHint: 'Check in for games and see your team schedule',
+    fan: 'I follow games', fanHint: 'Scores, standings and schedules',
+    admin: 'I run a league or club', adminHint: 'Create competitions, teams and schedules',
+    inviteTitle: 'Is this you?', invite: '{club} added you as {name}.', inviteYes: 'Yes, that’s me', inviteNo: 'Not me',
+    linked: 'You’re linked to {name} at {club}.',
+    noInvite: 'Your club can add your email ({email}) to your player profile and it will appear here. Or enter the claim code they gave you.',
+    continue: 'Continue', skip: 'Skip for now',
+  },
   signIn: {
+    openMail: 'Open mail app', differentEmail: 'Use a different email', resendIn: 'Send again in {s}s',
+    tipSamePhone: 'Open the link on this phone.', tipSpam: 'Nothing after a minute? Check your spam folder.',
     title: 'Sign in', intro: "Enter your email and we'll send you a sign-in link. No password needed.",
     email: 'Email', send: 'Send sign-in link', sentTitle: 'Check your inbox',
-    sent: 'Open the email sent to {email} on this phone and tap the link to sign in.', resend: 'Send again',
+    sent: 'We sent a sign-in link to', resend: 'Send again',
     finishing: 'Signing you in…', retry: 'Try again',
   },
 };
@@ -97,6 +112,8 @@ export const fr: DeepStrings<Strings> = {
     optional: 'facultatif', loading: 'Chargement…',
   },
   errors: {
+    rateLimit: 'Trop d’e-mails envoyés. Patientez quelques minutes puis réessayez.',
+    alreadyLinked: 'Votre compte est déjà lié à un joueur.',
     permission: "Vous n'avez pas l'autorisation de faire cela.",
     duplicate: 'Cet élément existe déjà.',
     oneLeague: 'Chaque compte ne peut créer qu’une seule ligue.',
@@ -146,6 +163,7 @@ export const fr: DeepStrings<Strings> = {
     editScore: 'Mettre à jour le score', runs: 'Points {team}',
   },
   manageClub: {
+    email: 'E-mail', emailHint: 'Avec un e-mail, le joueur est lié automatiquement après confirmation à la connexion.', waiting: 'En attente de connexion',
     invitations: 'Invitations de ligue', invitedBy: '{league} invite votre club',
     transfers: 'Demandes de transfert', transferFrom: 'Souhaite venir de {club}',
     leagues: 'Ligues', noLeagues: 'Pas encore dans une ligue. Les invitations apparaîtront en haut de cette page.',
@@ -153,7 +171,7 @@ export const fr: DeepStrings<Strings> = {
     newTeam: 'Nouvelle équipe', teamName: "Nom de l'équipe", teamPlaceholder: 'ex. Première équipe',
     enter: 'Inscrire aux compétitions', enterButton: 'Inscrire',
     claimed: 'Lié', claimCode: 'Code {code}', teamsCount: '{n} équipes', summary: '{n} au total · {u} sans équipe',
-    newPlayer: 'Nouveau joueur', newPlayerHint: 'Un code est créé. Donnez-le au joueur pour qu’il lie son compte.',
+    newPlayer: 'Nouveau joueur', newPlayerHint: 'Ajoutez l’e-mail du joueur : il sera lié à sa connexion. Sinon, donnez-lui le code affiché dans la liste.',
     firstName: 'Prénom', lastName: 'Nom', birthYear: 'Année de naissance',
   },
   manageTeam: {
@@ -168,10 +186,22 @@ export const fr: DeepStrings<Strings> = {
     transfer: 'Changer de club', transferPending: 'En attente de l’accord de {club}.', transferCancel: 'Annuler la demande',
     transferTo: 'Nouveau club', transferRequest: 'Demander à rejoindre {club}',
   },
+  welcome: {
+    title: 'Bienvenue !', subtitle: 'Comment allez-vous utiliser l’app ? Vous pourrez changer plus tard.',
+    player: 'Je joue dans un club', playerHint: 'Confirmez votre présence et voyez le calendrier de votre équipe',
+    fan: 'Je suis les matchs', fanHint: 'Scores, classements et calendriers',
+    admin: 'Je gère une ligue ou un club', adminHint: 'Créez compétitions, équipes et calendriers',
+    inviteTitle: 'Est-ce vous ?', invite: '{club} vous a ajouté comme {name}.', inviteYes: 'Oui, c’est moi', inviteNo: 'Ce n’est pas moi',
+    linked: 'Vous êtes lié à {name} ({club}).',
+    noInvite: 'Votre club peut ajouter votre e-mail ({email}) à votre profil de joueur ; il apparaîtra ici. Ou saisissez le code reçu.',
+    continue: 'Continuer', skip: 'Plus tard',
+  },
   signIn: {
+    openMail: 'Ouvrir la messagerie', differentEmail: 'Utiliser un autre e-mail', resendIn: 'Renvoyer dans {s} s',
+    tipSamePhone: 'Ouvrez le lien sur ce téléphone.', tipSpam: 'Rien après une minute ? Vérifiez vos spams.',
     title: 'Connexion', intro: 'Saisissez votre e-mail, nous vous enverrons un lien de connexion. Aucun mot de passe.',
     email: 'E-mail', send: 'Envoyer le lien', sentTitle: 'Consultez votre boîte mail',
-    sent: 'Ouvrez l’e-mail envoyé à {email} sur ce téléphone et touchez le lien pour vous connecter.', resend: 'Renvoyer',
+    sent: 'Nous avons envoyé un lien de connexion à', resend: 'Renvoyer',
     finishing: 'Connexion en cours…', retry: 'Réessayer',
   },
 };
@@ -184,6 +214,8 @@ export const de: DeepStrings<Strings> = {
     optional: 'optional', loading: 'Wird geladen…',
   },
   errors: {
+    rateLimit: 'Zu viele E-Mails gesendet. Bitte warte ein paar Minuten und versuche es erneut.',
+    alreadyLinked: 'Dein Konto ist bereits mit einem Spieler verknüpft.',
     permission: 'Dazu fehlt dir die Berechtigung.',
     duplicate: 'Das existiert bereits.',
     oneLeague: 'Jedes Konto kann nur eine Liga erstellen.',
@@ -233,6 +265,7 @@ export const de: DeepStrings<Strings> = {
     editScore: 'Ergebnis aktualisieren', runs: 'Runs {team}',
   },
   manageClub: {
+    email: 'E-Mail', emailHint: 'Mit E-Mail wird der Spieler nach Bestätigung bei der Anmeldung automatisch verknüpft.', waiting: 'Wartet auf Anmeldung',
     invitations: 'Liga-Einladungen', invitedBy: '{league} lädt deinen Verein ein',
     transfers: 'Wechselanfragen', transferFrom: 'Möchte von {club} wechseln',
     leagues: 'Ligen', noLeagues: 'Noch in keiner Liga. Einladungen erscheinen oben auf dieser Seite.',
@@ -240,7 +273,7 @@ export const de: DeepStrings<Strings> = {
     newTeam: 'Neues Team', teamName: 'Teamname', teamPlaceholder: 'z. B. 1. Mannschaft',
     enter: 'Für Wettbewerbe anmelden', enterButton: 'Anmelden',
     claimed: 'Verknüpft', claimCode: 'Code {code}', teamsCount: '{n} Teams', summary: '{n} gesamt · {u} ohne Team',
-    newPlayer: 'Neuer Spieler', newPlayerHint: 'Es wird ein Code erstellt. Gib ihn dem Spieler, damit er sein Konto verknüpfen kann.',
+    newPlayer: 'Neuer Spieler', newPlayerHint: 'Gib die E-Mail des Spielers ein, dann wird er bei der Anmeldung verknüpft. Sonst den Code aus der Liste weitergeben.',
     firstName: 'Vorname', lastName: 'Nachname', birthYear: 'Geburtsjahr',
   },
   manageTeam: {
@@ -255,10 +288,22 @@ export const de: DeepStrings<Strings> = {
     transfer: 'Verein wechseln', transferPending: 'Wartet auf Genehmigung durch {club}.', transferCancel: 'Anfrage zurückziehen',
     transferTo: 'Neuer Verein', transferRequest: 'Wechsel zu {club} anfragen',
   },
+  welcome: {
+    title: 'Willkommen!', subtitle: 'Wie möchtest du die App nutzen? Das kannst du später ändern.',
+    player: 'Ich spiele in einem Verein', playerHint: 'Für Spiele zusagen und den Teamkalender sehen',
+    fan: 'Ich verfolge Spiele', fanHint: 'Ergebnisse, Tabellen und Spielpläne',
+    admin: 'Ich leite eine Liga oder einen Verein', adminHint: 'Wettbewerbe, Teams und Spielpläne erstellen',
+    inviteTitle: 'Bist du das?', invite: '{club} hat dich als {name} eingetragen.', inviteYes: 'Ja, das bin ich', inviteNo: 'Nicht ich',
+    linked: 'Du bist mit {name} ({club}) verknüpft.',
+    noInvite: 'Dein Verein kann deine E-Mail ({email}) in deinem Spielerprofil eintragen, dann erscheint es hier. Oder gib den erhaltenen Code ein.',
+    continue: 'Weiter', skip: 'Später',
+  },
   signIn: {
+    openMail: 'Mail-App öffnen', differentEmail: 'Andere E-Mail verwenden', resendIn: 'Erneut senden in {s} s',
+    tipSamePhone: 'Öffne den Link auf diesem Handy.', tipSpam: 'Nach einer Minute nichts da? Schau im Spam-Ordner nach.',
     title: 'Anmelden', intro: 'Gib deine E-Mail ein, wir senden dir einen Anmeldelink. Kein Passwort nötig.',
     email: 'E-Mail', send: 'Anmeldelink senden', sentTitle: 'Schau in dein Postfach',
-    sent: 'Öffne die E-Mail an {email} auf diesem Handy und tippe auf den Link, um dich anzumelden.', resend: 'Erneut senden',
+    sent: 'Wir haben einen Anmeldelink gesendet an', resend: 'Erneut senden',
     finishing: 'Du wirst angemeldet…', retry: 'Nochmals versuchen',
   },
 };
@@ -271,6 +316,8 @@ export const ja: DeepStrings<Strings> = {
     optional: '任意', loading: '読み込み中…',
   },
   errors: {
+    rateLimit: 'メールの送信回数が上限に達しました。数分待ってからもう一度お試しください。',
+    alreadyLinked: 'このアカウントはすでに選手と連携済みです。',
     permission: 'この操作を行う権限がありません。',
     duplicate: 'すでに存在します。',
     oneLeague: '1つのアカウントで作成できるリーグは1つだけです。',
@@ -320,6 +367,7 @@ export const ja: DeepStrings<Strings> = {
     editScore: 'スコアを更新', runs: '{team}の得点',
   },
   manageClub: {
+    email: 'メールアドレス', emailHint: 'メールアドレスを登録すると、選手がログイン時に確認するだけで連携されます。', waiting: 'ログイン待ち',
     invitations: 'リーグからの招待', invitedBy: '{league}からクラブへの招待',
     transfers: '移籍申請', transferFrom: '{club}からの移籍を希望',
     leagues: '所属リーグ', noLeagues: 'まだリーグに所属していません。招待はこのページの上部に表示されます。',
@@ -327,7 +375,7 @@ export const ja: DeepStrings<Strings> = {
     newTeam: 'チームを追加', teamName: 'チーム名', teamPlaceholder: '例：一軍',
     enter: '大会にエントリー', enterButton: 'エントリー',
     claimed: '連携済み', claimCode: 'コード {code}', teamsCount: '{n}チーム', summary: '計{n}人・チーム未所属{u}人',
-    newPlayer: '選手を追加', newPlayerHint: '連携コードが発行されます。選手に渡してアカウントと連携してもらいましょう。',
+    newPlayer: '選手を追加', newPlayerHint: '選手のメールアドレスを入れると、ログイン時に自動で連携されます。入れない場合は一覧のコードを渡してください。',
     firstName: '名', lastName: '姓', birthYear: '生まれ年',
   },
   manageTeam: {
@@ -342,10 +390,22 @@ export const ja: DeepStrings<Strings> = {
     transfer: 'クラブを移籍', transferPending: '{club}の承認待ちです。', transferCancel: '申請を取り消す',
     transferTo: '移籍先のクラブ', transferRequest: '{club}への移籍を申請',
   },
+  welcome: {
+    title: 'ようこそ！', subtitle: 'アプリの使い方を選んでください。あとから変更できます。',
+    player: 'クラブでプレーしている', playerHint: '出欠登録とチームの日程確認',
+    fan: '試合を観たい', fanHint: 'スコア・順位表・日程',
+    admin: 'リーグやクラブを運営している', adminHint: '大会・チーム・日程の作成',
+    inviteTitle: 'これはあなたですか？', invite: '{club}があなたを{name}として登録しました。', inviteYes: 'はい、私です', inviteNo: '違います',
+    linked: '{club}の{name}と連携済みです。',
+    noInvite: 'クラブが選手プロフィールにあなたのメールアドレス（{email}）を登録すると、ここに表示されます。もらったコードを入力することもできます。',
+    continue: '続ける', skip: 'あとで',
+  },
   signIn: {
+    openMail: 'メールアプリを開く', differentEmail: '別のメールアドレスを使う', resendIn: '{s}秒後に再送できます',
+    tipSamePhone: 'このスマートフォンでリンクを開いてください。', tipSpam: '1分たっても届かない場合は迷惑メールフォルダを確認してください。',
     title: 'ログイン', intro: 'メールアドレスを入力するとログインリンクが届きます。パスワードは不要です。',
     email: 'メールアドレス', send: 'ログインリンクを送信', sentTitle: 'メールを確認してください',
-    sent: '{email}宛てのメールをこのスマホで開き、リンクをタップしてログインしてください。', resend: 'もう一度送信',
+    sent: 'ログイン用リンクを次のアドレスに送信しました', resend: 'もう一度送信',
     finishing: 'ログインしています…', retry: 'やり直す',
   },
 };

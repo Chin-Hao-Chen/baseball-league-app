@@ -8,8 +8,11 @@ type Owned = { id: string; name: string } | null;
 export type Roles = {
   league: Owned; // 我擁有的聯盟
   club: Owned; // 我擁有的俱樂部
-  player: { id: string; club_id: string; first_name: string; last_name: string } | null; // 我認領的球員檔案
+  player: { id: string; club_id: string; first_name: string; last_name: string; club: { name: string } | null } | null; // 我認領的球員檔案
 };
+
+// 俱樂部用我的登入 Email 建立、等我確認的球員檔案
+export type PlayerInvite = { player_id: string; first_name: string; last_name: string; club_name: string };
 
 type AuthState = {
   session: Session | null;
@@ -17,6 +20,9 @@ type AuthState = {
   roles: Roles;
   refreshRoles: () => Promise<void>;
   signOut: () => Promise<void>;
+  onboarded: boolean | null; // null = 還在讀取或未登入
+  finishOnboarding: () => Promise<void>;
+  invites: PlayerInvite[];
 };
 
 const emptyRoles: Roles = { league: null, club: null, player: null };
@@ -27,24 +33,36 @@ const AuthContext = createContext<AuthState>({
   roles: emptyRoles,
   refreshRoles: async () => {},
   signOut: async () => {},
+  onboarded: null,
+  finishOnboarding: async () => {},
+  invites: [],
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState<Roles>(emptyRoles);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const [invites, setInvites] = useState<PlayerInvite[]>([]);
 
   const loadRoles = useCallback(async (userId: string | undefined) => {
     if (!userId) {
       setRoles(emptyRoles);
+      setOnboarded(null);
+      setInvites([]);
       return;
     }
-    const [league, club, player] = await Promise.all([
+    const [league, club, player, profile, pending] = await Promise.all([
       supabase.from('leagues').select('id, name').eq('owner_id', userId).maybeSingle(),
       supabase.from('clubs').select('id, name').eq('owner_id', userId).maybeSingle(),
-      supabase.from('players').select('id, club_id, first_name, last_name').eq('user_id', userId).maybeSingle(),
+      supabase.from('players').select('id, club_id, first_name, last_name, club:clubs(name)').eq('user_id', userId).maybeSingle(),
+      supabase.from('profiles').select('onboarded_at').eq('id', userId).maybeSingle(),
+      supabase.rpc('my_player_invites'),
     ]);
-    setRoles({ league: league.data, club: club.data, player: player.data });
+    setRoles({ league: league.data, club: club.data, player: player.data as Roles['player'] });
+    setInvites((pending.data as PlayerInvite[] | null) ?? []);
+    // 讀不到個人資料時不要一直跳引導頁
+    setOnboarded(profile.error ? true : Boolean(profile.data?.onboarded_at));
   }, []);
 
   useEffect(() => {
@@ -69,6 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut: async () => {
       await supabase.auth.signOut();
     },
+    onboarded,
+    finishOnboarding: async () => {
+      if (!session) return;
+      await supabase.from('profiles').update({ onboarded_at: new Date().toISOString() }).eq('id', session.user.id);
+      setOnboarded(true);
+    },
+    invites,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
