@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
-import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { EmptyState, ErrorText, Icon, Screen, Segmented, TeamBadge } from '@/components/ui';
+import { EmptyState, ErrorText, Icon, Segmented, TeamBadge } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -22,9 +21,9 @@ type Data = {
   counts: Map<string, number>;
 };
 
-// 我的賽程：自己和孩子（家長）所屬球隊的未來比賽，並回覆出勤
-export default function ScheduleScreen() {
-  const { session, roles } = useAuth();
+// 我的下一場：自己和孩子（家長）所屬球隊的未來比賽，並直接回覆出勤
+export function MyGames({ limit = 30 }: { limit?: number }) {
+  const { roles } = useAuth();
   const { t } = useI18n();
   const theme = useTheme();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -54,7 +53,7 @@ export default function ScheduleScreen() {
         .in('status', ['scheduled', 'live', 'postponed'])
         .gte('scheduled_at', new Date(Date.now() - 6 * 3600 * 1000).toISOString())
         .order('scheduled_at')
-        .limit(30),
+        .limit(limit),
     );
     const attendance = games.length
       ? await must<Attendance[]>(
@@ -65,7 +64,7 @@ export default function ScheduleScreen() {
     const counts = new Map<string, number>();
     for (const a of attendance) if (a.status === 'yes') counts.set(a.game_id, (counts.get(a.game_id) ?? 0) + 1);
     return { games, teamsOf, status, counts };
-  }, [key]);
+  }, [key, limit]);
 
   async function reply(gameId: string, playerId: string, value: Status) {
     const { error } = await supabase
@@ -81,52 +80,46 @@ export default function ScheduleScreen() {
     { value: 'no', label: t('attendance.no'), color: theme.accent },
   ];
 
+  if (people.length === 0) return null;
+
   return (
-    <Screen tab title={t('schedule.title')} subtitle={t('schedule.subtitle')}>
-      {!session ? (
-        <SignInPrompt icon="calendar-outline" text={t('schedule.signedOut')} />
-      ) : people.length === 0 ? (
-        <EmptyState icon="link-outline" text={t('schedule.noPlayer')} />
-      ) : (
-        <>
-          <ErrorText message={error ?? actionError} />
-          {data?.games.length === 0 && <EmptyState icon="calendar-outline" text={t('schedule.empty')} />}
-          {data?.games.map((g) => {
-            // 這場比賽跟我家哪些人有關
-            const involved = people.filter((p) => {
-              const teams = data.teamsOf.get(p.id);
-              return teams?.has(g.home_team_id) || teams?.has(g.away_team_id);
-            });
-            return (
-              <GameCard
-                key={g.id}
-                game={g}
-                footer={
-                  <View style={{ gap: 12, marginTop: 4 }}>
-                    {involved.map((p) => (
-                      <View key={p.id} style={{ gap: 6 }}>
-                        {people.length > 1 ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <TeamBadge name={p.name} size={22} />
-                            <ThemedText type="smallBold">{p.name}</ThemedText>
-                          </View>
-                        ) : null}
-                        <Segmented options={options} value={data.status.get(`${g.id}:${p.id}`) ?? null} onChange={(s) => reply(g.id, p.id, s)} />
+    <>
+      <ErrorText message={error ?? actionError} />
+      {data?.games.length === 0 && <EmptyState icon="calendar-outline" text={t('schedule.empty')} />}
+      {data?.games.map((g) => {
+        // 這場比賽跟我家哪些人有關
+        const involved = people.filter((p) => {
+          const teams = data.teamsOf.get(p.id);
+          return teams?.has(g.home_team_id) || teams?.has(g.away_team_id);
+        });
+        return (
+          <GameCard
+            key={g.id}
+            game={g}
+            footer={
+              <View style={{ gap: 12, marginTop: 4 }}>
+                {involved.map((p) => (
+                  <View key={p.id} style={{ gap: 6 }}>
+                    {people.length > 1 ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <TeamBadge name={p.name} size={22} />
+                        <ThemedText type="smallBold">{p.name}</ThemedText>
                       </View>
-                    ))}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Icon name="people" size={16} color={theme.success} />
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {t('attendance.going', { n: data.counts.get(g.id) ?? 0 })}
-                      </ThemedText>
-                    </View>
+                    ) : null}
+                    <Segmented options={options} value={data.status.get(`${g.id}:${p.id}`) ?? null} onChange={(s) => reply(g.id, p.id, s)} />
                   </View>
-                }
-              />
-            );
-          })}
-        </>
-      )}
-    </Screen>
+                ))}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Icon name="people" size={16} color={theme.success} />
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('attendance.going', { n: data.counts.get(g.id) ?? 0 })}
+                  </ThemedText>
+                </View>
+              </View>
+            }
+          />
+        );
+      })}
+    </>
   );
 }

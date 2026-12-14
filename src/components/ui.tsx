@@ -23,7 +23,9 @@ export function Screen({
   hero,
   children,
   tab,
+  headerRight,
 }: {
+  headerRight?: ReactNode;
   title?: string;
   subtitle?: string;
   hero?: ReactNode;
@@ -36,9 +38,12 @@ export function Screen({
       <SafeAreaView style={styles.fill} edges={tab ? ['top'] : []}>
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 72 : Spacing.three) : Spacing.three }]}>
           {title ? (
-            <View style={{ gap: 4, marginBottom: Spacing.one }}>
-              <ThemedText type="title">{title}</ThemedText>
-              {subtitle ? <ThemedText themeColor="textSecondary">{subtitle}</ThemedText> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: Spacing.one }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <ThemedText type="title">{title}</ThemedText>
+                {subtitle ? <ThemedText themeColor="textSecondary">{subtitle}</ThemedText> : null}
+              </View>
+              {headerRight}
             </View>
           ) : null}
           {hero}

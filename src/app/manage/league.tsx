@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Switch } from 'react-native';
 
 import { competitionTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { AddPanel, Button, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
+import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -52,6 +53,27 @@ export default function ManageLeagueScreen() {
   return (
     <Screen title={data?.name ?? ''} subtitle={t('manage.myLeague')}>
       <ErrorText message={error} />
+
+      {data ? (
+        <Card>
+          <Row gap={12}>
+            <IconTile name={data.is_public ? 'globe' : 'lock-closed'} tone={data.is_public ? 'success' : 'accent'} />
+            <Grow>
+              <ThemedText type="headline">{t('manageLeague.public')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {data.is_public ? t('manageLeague.publicHint') : t('manageLeague.privateHint')}
+              </ThemedText>
+            </Grow>
+            <Switch
+              value={data.is_public}
+              onValueChange={async (value) => {
+                await supabase.from('leagues').update({ is_public: value }).eq('id', data.id);
+                reload();
+              }}
+            />
+          </Row>
+        </Card>
+      ) : null}
 
       <Section title={t('manageLeague.competitions')}>
         {data?.competitions.map((c) => (

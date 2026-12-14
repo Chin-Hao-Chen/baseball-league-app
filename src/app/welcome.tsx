@@ -11,10 +11,10 @@ import { useAuth } from '@/lib/auth';
 type Choice = 'player' | 'parent' | 'fan' | 'admin';
 
 const choices: { value: Choice; icon: IconName; tone: 'brand' | 'accent' | 'success'; next: Href }[] = [
-  { value: 'player', icon: 'baseball', tone: 'brand', next: '/schedule' },
-  { value: 'parent', icon: 'people', tone: 'accent', next: '/schedule' },
+  { value: 'player', icon: 'baseball', tone: 'brand', next: '/' },
+  { value: 'parent', icon: 'people', tone: 'accent', next: '/' },
   { value: 'fan', icon: 'megaphone', tone: 'brand', next: '/' },
-  { value: 'admin', icon: 'shield-checkmark', tone: 'success', next: '/manage' },
+  { value: 'admin', icon: 'shield-checkmark', tone: 'success', next: '/profile' },
 ];
 
 // 第一次登入的引導：選身分，球員順便連結球員檔案

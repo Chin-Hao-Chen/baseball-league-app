@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GuardianLink } from '@/components/guardian-link';
+import { ManageSection } from '@/components/manage-section';
 import { PlayerLink } from '@/components/player-link';
 import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { AddPanel, Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
@@ -15,7 +16,7 @@ import { must, useLoad } from '@/lib/use-load';
 const languages = (Object.keys(languageNames) as Lang[]).map((value) => ({ value, label: languageNames[value] }));
 
 export default function ProfileScreen() {
-  const { session, roles, signOut, guardianInvites } = useAuth();
+  const { session, roles, signOut, guardianInvites, invites } = useAuth();
   const { t, lang, setLang } = useI18n();
 
   const languagePicker = (
@@ -26,7 +27,7 @@ export default function ProfileScreen() {
 
   if (!session) {
     return (
-      <Screen tab title={t('profile.title')}>
+      <Screen title={t('profile.title')}>
         <SignInPrompt icon="person-circle-outline" text={t('profile.signedOut')} />
         {languagePicker}
       </Screen>
@@ -35,7 +36,7 @@ export default function ProfileScreen() {
 
   const email = session.user.email ?? '';
   return (
-    <Screen tab title={t('profile.title')}>
+    <Screen title={t('profile.title')}>
       <Card tone="brand">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <TeamBadge name={roles.player ? `${roles.player.first_name} ${roles.player.last_name}` : email} size={52} />
@@ -49,17 +50,22 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Card>
+      <ManageSection />
       {roles.player ? (
         <TransferRequest playerId={roles.player.id} fromClubId={roles.player.club_id} />
-      ) : (
+      ) : invites.length > 0 ? (
         <Section title={t('profile.claim')}>
           <PlayerLink />
         </Section>
-      )}
+      ) : null}
       {roles.children.length > 0 || guardianInvites.length > 0 ? (
         <Section title={t('guardian.title')}>
           <GuardianLink />
         </Section>
+      ) : null}
+      <Section title={t('profile.settings')}>
+      {!roles.player && invites.length === 0 ? (
+        <AddPanel label={t('profile.claim')}>{() => <PlayerLink />}</AddPanel>
       ) : null}
       <ListItem
         href="/welcome"
@@ -67,6 +73,7 @@ export default function ProfileScreen() {
         title={t('profile.setup')}
         subtitle={t('profile.setupHint')}
       />
+      </Section>
       <SetPassword />
       {languagePicker}
       <View style={{ marginTop: 12 }}>

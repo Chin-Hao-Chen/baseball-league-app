@@ -7,6 +7,7 @@ import { Colors } from '@/constants/theme';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { I18nProvider, useI18n } from '@/i18n';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { FollowsProvider } from '@/lib/follows';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -14,7 +15,9 @@ export default function RootLayout() {
   return (
     <I18nProvider>
       <AuthProvider>
-        <AppStack />
+        <FollowsProvider>
+          <AppStack />
+        </FollowsProvider>
       </AuthProvider>
     </I18nProvider>
   );
@@ -40,6 +43,7 @@ function AppStack() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', title: '', headerShadowVisible: false, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.brand }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: t('signIn.title') }} />
+        <Stack.Screen name="profile" />
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ presentation: 'modal', gestureEnabled: false, headerShown: false }} />
       </Stack>

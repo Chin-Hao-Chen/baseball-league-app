@@ -1,6 +1,17 @@
 // 介面文字。新增文字時先加到 en，再補上 fr / de / ja（型別會檢查有沒有漏）。
 export const en = {
-  tabs: { explore: 'Explore', schedule: 'My games', manage: 'Manage', profile: 'Profile' },
+  tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', profile: 'Profile' },
+  home: {
+    title: 'Home', myNext: 'My next games', following: 'Following', latest: 'Latest games', leagues: 'Leagues',
+    followHint: 'Tap ☆ on a league or team to follow it. Its games will show up here.',
+  },
+  games: {
+    title: 'Games', mine: 'Mine', all: 'All', upcoming: 'Upcoming', results: 'Results',
+    emptyMine: 'No games for your teams or the teams you follow.', empty: 'No games here yet.',
+  },
+  stats: { title: 'Stats', subtitle: 'Standings for every competition', empty: 'No competitions yet.', more: 'Player stats arrive with live scoring.' },
+  shop: { title: 'Shop', soonTitle: 'Coming soon', soon: 'Club shops are on the way: jerseys, caps and more, straight from your club.' },
+  follow: { follow: 'Follow', following: 'Following' },
   common: {
     save: 'Save', cancel: 'Cancel', search: 'Search', accept: 'Accept', decline: 'Decline', approve: 'Approve',
     reject: 'Reject', remove: 'Remove', add: 'Add', signIn: 'Sign in', vs: 'vs', home: 'Home', away: 'Away',
@@ -32,7 +43,9 @@ export const en = {
     standings: 'Standings', schedule: 'Upcoming', results: 'Results', team: 'Team', w: 'W', l: 'L', t: 'T', diff: '+/-',
     noTeams: 'No approved teams yet.', noUpcoming: 'No upcoming games.', noResults: 'No results yet.',
   },
-  game: { title: 'Game', venue: 'Venue', seeCompetition: 'Standings and schedule' },
+  game: { 
+    attendance: 'Attendance', noAttendance: 'No replies yet.', yourReply: 'Reply for {name}',
+    title: 'Game', venue: 'Venue', seeCompetition: 'Standings and schedule' },
   schedule: {
     title: 'My games', subtitle: 'Check in so your coach knows who is coming',
     signedOut: 'Sign in to see your team schedule and check in.',
@@ -49,6 +62,7 @@ export const en = {
     name: 'Name', noLeague: "You haven't created a league yet.", noClub: "You haven't created a club yet.",
   },
   manageLeague: {
+    public: 'Public league', publicHint: 'Anyone can see games, scores and standings without signing in.', privateHint: 'Only member clubs, their players and parents can see this league.',
     competitions: 'Competitions', newCompetition: 'New competition', namePlaceholder: 'e.g. 2027 Premier League',
     level: 'Level', levelPlaceholder: 'e.g. A', season: 'Season', openHint: 'Registration opens as soon as it is created.',
     clubs: 'Clubs', invitePending: 'Invitation sent, waiting for reply', revoke: 'Revoke',
@@ -78,7 +92,8 @@ export const en = {
     allIn: 'Every club player is already on this roster. Add new players on the club page first.',
   },
   profile: {
-    setup: 'Choose how you use the app', setupHint: 'Player, fan or league/club admin',
+    manage: 'Manage', settings: 'Settings',
+    setup: 'Choose how you use the app', setupHint: 'Player, parent, fan or league/club admin',
     password: 'Password', passwordHint: 'Set a password so you can sign in without waiting for an email.', newPassword: 'New password', savePassword: 'Save password', passwordSaved: 'Password saved.',
     title: 'Profile', signedOut: 'Fans can follow games without an account. Players and admins, please sign in.',
     signInOrUp: 'Sign in or sign up', account: 'Signed in as', player: 'My player profile',
@@ -120,7 +135,18 @@ type Strings = typeof en;
 type DeepStrings<T> = { [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]> };
 
 export const fr: DeepStrings<Strings> = {
-  tabs: { explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', profile: 'Profil' },
+  tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', profile: 'Profil' },
+  home: {
+    title: 'Accueil', myNext: 'Mes prochains matchs', following: 'Suivis', latest: 'Derniers matchs', leagues: 'Ligues',
+    followHint: 'Touchez ☆ sur une ligue ou une équipe pour la suivre. Ses matchs apparaîtront ici.',
+  },
+  games: {
+    title: 'Matchs', mine: 'Les miens', all: 'Tous', upcoming: 'À venir', results: 'Résultats',
+    emptyMine: 'Aucun match pour vos équipes ou celles que vous suivez.', empty: 'Aucun match pour le moment.',
+  },
+  stats: { title: 'Stats', subtitle: 'Classements de chaque compétition', empty: 'Aucune compétition pour le moment.', more: 'Les statistiques des joueurs arriveront avec la saisie en direct.' },
+  shop: { title: 'Boutique', soonTitle: 'Bientôt disponible', soon: 'Les boutiques des clubs arrivent : maillots, casquettes et plus, directement de votre club.' },
+  follow: { follow: 'Suivre', following: 'Suivi' },
   common: {
     save: 'Enregistrer', cancel: 'Annuler', search: 'Rechercher', accept: 'Accepter', decline: 'Refuser', approve: 'Approuver',
     reject: 'Rejeter', remove: 'Retirer', add: 'Ajouter', signIn: 'Se connecter', vs: 'vs', home: 'Domicile', away: 'Visiteur',
@@ -152,7 +178,9 @@ export const fr: DeepStrings<Strings> = {
     standings: 'Classement', schedule: 'À venir', results: 'Résultats', team: 'Équipe', w: 'V', l: 'D', t: 'N', diff: '+/-',
     noTeams: 'Aucune équipe approuvée.', noUpcoming: 'Aucun match à venir.', noResults: 'Aucun résultat pour le moment.',
   },
-  game: { title: 'Match', venue: 'Terrain', seeCompetition: 'Classement et calendrier' },
+  game: { 
+    attendance: 'Présences', noAttendance: 'Aucune réponse pour le moment.', yourReply: 'Répondre pour {name}',
+    title: 'Match', venue: 'Terrain', seeCompetition: 'Classement et calendrier' },
   schedule: {
     title: 'Mes matchs', subtitle: 'Confirmez votre présence pour votre entraîneur',
     signedOut: 'Connectez-vous pour voir le calendrier de votre équipe et confirmer votre présence.',
@@ -169,6 +197,7 @@ export const fr: DeepStrings<Strings> = {
     name: 'Nom', noLeague: "Vous n'avez pas encore créé de ligue.", noClub: "Vous n'avez pas encore créé de club.",
   },
   manageLeague: {
+    public: 'Ligue publique', publicHint: 'Tout le monde peut voir matchs, scores et classements sans compte.', privateHint: 'Seuls les clubs membres, leurs joueurs et les parents voient cette ligue.',
     competitions: 'Compétitions', newCompetition: 'Nouvelle compétition', namePlaceholder: 'ex. Ligue A 2027',
     level: 'Niveau', levelPlaceholder: 'ex. A', season: 'Saison', openHint: 'Les inscriptions ouvrent dès la création.',
     clubs: 'Clubs', invitePending: 'Invitation envoyée, en attente de réponse', revoke: 'Annuler',
@@ -198,7 +227,8 @@ export const fr: DeepStrings<Strings> = {
     allIn: "Tous les joueurs du club sont déjà dans l'effectif. Ajoutez d'abord de nouveaux joueurs sur la page du club.",
   },
   profile: {
-    setup: 'Choisir votre utilisation', setupHint: 'Joueur, fan ou responsable de ligue/club',
+    manage: 'Gérer', settings: 'Réglages',
+    setup: 'Choisir votre utilisation', setupHint: 'Joueur, parent, fan ou responsable de ligue/club',
     password: 'Mot de passe', passwordHint: 'Définissez un mot de passe pour vous connecter sans attendre d’e-mail.', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer', passwordSaved: 'Mot de passe enregistré.',
     title: 'Profil', signedOut: 'Les fans peuvent suivre les matchs sans compte. Joueurs et responsables, connectez-vous.',
     signInOrUp: 'Se connecter ou s’inscrire', account: 'Connecté en tant que', player: 'Mon profil de joueur',
@@ -237,7 +267,18 @@ export const fr: DeepStrings<Strings> = {
 };
 
 export const de: DeepStrings<Strings> = {
-  tabs: { explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', profile: 'Profil' },
+  tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', profile: 'Profil' },
+  home: {
+    title: 'Start', myNext: 'Meine nächsten Spiele', following: 'Gefolgt', latest: 'Neueste Spiele', leagues: 'Ligen',
+    followHint: 'Tippe bei einer Liga oder einem Team auf ☆, um zu folgen. Die Spiele erscheinen dann hier.',
+  },
+  games: {
+    title: 'Spiele', mine: 'Meine', all: 'Alle', upcoming: 'Kommend', results: 'Ergebnisse',
+    emptyMine: 'Keine Spiele deiner oder gefolgter Teams.', empty: 'Noch keine Spiele.',
+  },
+  stats: { title: 'Statistik', subtitle: 'Tabellen aller Wettbewerbe', empty: 'Noch keine Wettbewerbe.', more: 'Spielerstatistiken kommen mit der Live-Erfassung.' },
+  shop: { title: 'Shop', soonTitle: 'Demnächst', soon: 'Vereinsshops sind unterwegs: Trikots, Caps und mehr direkt von deinem Verein.' },
+  follow: { follow: 'Folgen', following: 'Gefolgt' },
   common: {
     save: 'Speichern', cancel: 'Abbrechen', search: 'Suchen', accept: 'Annehmen', decline: 'Ablehnen', approve: 'Genehmigen',
     reject: 'Ablehnen', remove: 'Entfernen', add: 'Hinzufügen', signIn: 'Anmelden', vs: 'vs', home: 'Heim', away: 'Gast',
@@ -269,7 +310,9 @@ export const de: DeepStrings<Strings> = {
     standings: 'Tabelle', schedule: 'Nächste Spiele', results: 'Ergebnisse', team: 'Team', w: 'S', l: 'N', t: 'U', diff: '+/-',
     noTeams: 'Noch keine genehmigten Teams.', noUpcoming: 'Keine anstehenden Spiele.', noResults: 'Noch keine Ergebnisse.',
   },
-  game: { title: 'Spiel', venue: 'Spielort', seeCompetition: 'Tabelle und Spielplan' },
+  game: { 
+    attendance: 'Anwesenheit', noAttendance: 'Noch keine Antworten.', yourReply: 'Antwort für {name}',
+    title: 'Spiel', venue: 'Spielort', seeCompetition: 'Tabelle und Spielplan' },
   schedule: {
     title: 'Meine Spiele', subtitle: 'Sag deinem Trainer, ob du dabei bist',
     signedOut: 'Melde dich an, um den Spielplan deines Teams zu sehen und dich anzumelden.',
@@ -286,6 +329,7 @@ export const de: DeepStrings<Strings> = {
     name: 'Name', noLeague: 'Du hast noch keine Liga erstellt.', noClub: 'Du hast noch keinen Verein erstellt.',
   },
   manageLeague: {
+    public: 'Öffentliche Liga', publicHint: 'Alle sehen Spiele, Ergebnisse und Tabellen ohne Anmeldung.', privateHint: 'Nur Mitgliedsvereine, ihre Spieler und Eltern sehen diese Liga.',
     competitions: 'Wettbewerbe', newCompetition: 'Neuer Wettbewerb', namePlaceholder: 'z. B. NLA 2027',
     level: 'Stufe', levelPlaceholder: 'z. B. A', season: 'Saison', openHint: 'Die Anmeldung öffnet sofort nach dem Erstellen.',
     clubs: 'Vereine', invitePending: 'Einladung gesendet, Antwort ausstehend', revoke: 'Zurückziehen',
@@ -315,7 +359,8 @@ export const de: DeepStrings<Strings> = {
     allIn: 'Alle Vereinsspieler sind bereits im Kader. Neue Spieler zuerst auf der Vereinsseite hinzufügen.',
   },
   profile: {
-    setup: 'Nutzung der App wählen', setupHint: 'Spieler, Fan oder Liga-/Vereinsleitung',
+    manage: 'Verwalten', settings: 'Einstellungen',
+    setup: 'Nutzung der App wählen', setupHint: 'Spieler, Eltern, Fan oder Liga-/Vereinsleitung',
     password: 'Passwort', passwordHint: 'Lege ein Passwort fest, um dich ohne E-Mail anzumelden.', newPassword: 'Neues Passwort', savePassword: 'Passwort speichern', passwordSaved: 'Passwort gespeichert.',
     title: 'Profil', signedOut: 'Fans können Spiele ohne Konto verfolgen. Spieler und Verantwortliche bitte anmelden.',
     signInOrUp: 'Anmelden oder registrieren', account: 'Angemeldet als', player: 'Mein Spielerprofil',
@@ -354,7 +399,18 @@ export const de: DeepStrings<Strings> = {
 };
 
 export const ja: DeepStrings<Strings> = {
-  tabs: { explore: '探す', schedule: '自分の試合', manage: '管理', profile: 'プロフィール' },
+  tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', profile: 'プロフィール' },
+  home: {
+    title: 'ホーム', myNext: '次の試合', following: 'フォロー中', latest: '最新の試合', leagues: 'リーグ',
+    followHint: 'リーグやチームの ☆ をタップしてフォローすると、その試合がここに表示されます。',
+  },
+  games: {
+    title: '試合', mine: '自分', all: 'すべて', upcoming: '今後', results: '結果',
+    emptyMine: '自分のチームやフォロー中のチームの試合はありません。', empty: 'まだ試合はありません。',
+  },
+  stats: { title: 'スタッツ', subtitle: '各大会の順位表', empty: 'まだ大会はありません。', more: '選手成績はライブ記録の導入後に追加されます。' },
+  shop: { title: 'ショップ', soonTitle: '近日公開', soon: 'クラブショップを準備中です。ユニフォームや帽子などをクラブから直接購入できます。' },
+  follow: { follow: 'フォロー', following: 'フォロー中' },
   common: {
     save: '保存', cancel: 'キャンセル', search: '検索', accept: '承諾', decline: '辞退', approve: '承認',
     reject: '却下', remove: '外す', add: '追加', signIn: 'ログイン', vs: 'vs', home: 'ホーム', away: 'ビジター',
@@ -386,7 +442,9 @@ export const ja: DeepStrings<Strings> = {
     standings: '順位表', schedule: '今後の試合', results: '結果', team: 'チーム', w: '勝', l: '敗', t: '分', diff: '得失点',
     noTeams: '承認済みのチームはまだありません。', noUpcoming: '今後の試合はありません。', noResults: '結果はまだありません。',
   },
-  game: { title: '試合', venue: '球場', seeCompetition: '順位表と日程' },
+  game: { 
+    attendance: '出欠', noAttendance: 'まだ回答はありません。', yourReply: '{name}の回答',
+    title: '試合', venue: '球場', seeCompetition: '順位表と日程' },
   schedule: {
     title: '自分の試合', subtitle: '出欠を登録してコーチに知らせましょう',
     signedOut: 'ログインするとチームの日程確認と出欠登録ができます。',
@@ -403,6 +461,7 @@ export const ja: DeepStrings<Strings> = {
     name: '名前', noLeague: 'まだリーグを作成していません。', noClub: 'まだクラブを作成していません。',
   },
   manageLeague: {
+    public: '公開リーグ', publicHint: 'ログインしなくても試合・スコア・順位表を誰でも見られます。', privateHint: '加盟クラブとその選手・保護者だけが見られます。',
     competitions: '大会', newCompetition: '大会を追加', namePlaceholder: '例：2027 1部リーグ',
     level: 'レベル', levelPlaceholder: '例：1部', season: 'シーズン', openHint: '作成するとすぐにエントリー受付が始まります。',
     clubs: 'クラブ', invitePending: '招待済み・返答待ち', revoke: '取り消す',
@@ -432,7 +491,8 @@ export const ja: DeepStrings<Strings> = {
     allIn: 'クラブの選手は全員このロースターにいます。新しい選手はクラブページで先に追加してください。',
   },
   profile: {
-    setup: 'アプリの使い方を選ぶ', setupHint: '選手・ファン・リーグ／クラブ運営',
+    manage: '管理', settings: '設定',
+    setup: 'アプリの使い方を選ぶ', setupHint: '選手・保護者・ファン・リーグ／クラブ運営',
     password: 'パスワード', passwordHint: 'パスワードを設定すると、メールを待たずにログインできます。', newPassword: '新しいパスワード', savePassword: 'パスワードを保存', passwordSaved: 'パスワードを保存しました。',
     title: 'プロフィール', signedOut: 'ファンはアカウントなしで試合を見られます。選手と管理者はログインしてください。',
     signInOrUp: 'ログイン / 新規登録', account: 'ログイン中のアカウント', player: '選手プロフィール',

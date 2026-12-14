@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Card, EmptyState, ErrorText, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
+import { FollowButton } from '@/components/follow-button';
 import { competitionTone } from '@/components/game-card';
 import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
@@ -51,6 +52,7 @@ export default function LeagueScreen() {
                     .join(' · ')}
                 </ThemedText>
               </View>
+              <FollowButton kind="league" id={data.id} light size={26} />
             </View>
           </Card>
         ) : null
