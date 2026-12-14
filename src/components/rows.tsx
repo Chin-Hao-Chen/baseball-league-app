@@ -1,4 +1,4 @@
-import { Link, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -19,8 +19,10 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function LinkRow({ href, title, subtitle }: { href: Href; title: string; subtitle?: string }) {
   const theme = useTheme();
   return (
-    <Link href={href} asChild>
-      <Pressable style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.row, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 }]}>
         <View style={{ flex: 1 }}>
           <ThemedText type="smallBold">{title}</ThemedText>
           {subtitle ? (
@@ -30,8 +32,7 @@ export function LinkRow({ href, title, subtitle }: { href: Href; title: string; 
           ) : null}
         </View>
         <ThemedText themeColor="textSecondary">›</ThemedText>
-      </Pressable>
-    </Link>
+    </Pressable>
   );
 }
 
