@@ -103,6 +103,7 @@ export default function ManageLeagueScreen() {
             leading={<TeamBadge name={p.club?.name ?? '?'} />}
             title={p.club?.name ?? ''}
             subtitle={t('manageLeague.invitePending')}
+            trailingAction
             trailing={
               <Button
                 compact
@@ -219,6 +220,7 @@ function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded
               leading={<TeamBadge name={c.name} size={34} />}
               title={c.name}
               subtitle={c.city ?? undefined}
+              trailingAction
               trailing={<Button compact icon="send" label={t('manageLeague.invite')} onPress={() => invite(c.id)} />}
             />
           ))}

@@ -14,12 +14,12 @@ export type GameRow = {
   status: string;
   home_score: number;
   away_score: number;
-  home: { name: string } | null;
-  away: { name: string } | null;
+  home: { name: string; logo_url?: string | null } | null;
+  away: { name: string; logo_url?: string | null } | null;
 };
 
 export const gameSelect =
-  'id, scheduled_at, status, home_score, away_score, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)';
+  'id, scheduled_at, status, home_score, away_score, home:teams!games_home_team_id_fkey(name, logo_url), away:teams!games_away_team_id_fkey(name, logo_url)';
 
 export function statusTone(status: string): PillTone {
   return status === 'live' ? 'lamp' : status === 'final' ? 'neutral' : status === 'scheduled' ? 'brand' : 'warning';
@@ -37,9 +37,9 @@ export function GameCard({ game, footer }: { game: GameRow; footer?: React.React
   const awayWin = played && game.away_score > game.home_score;
   const homeWin = played && game.home_score > game.away_score;
 
-  const line = (name: string, score: number, win: boolean) => (
+  const line = (name: string, score: number, win: boolean, logo?: string | null) => (
     <View style={styles.team}>
-      <TeamBadge name={name} size={28} />
+      <TeamBadge name={name} size={28} uri={logo} />
       <ThemedText type="headline" style={{ flex: 1 }} themeColor={played && !win ? 'textSecondary' : 'text'} numberOfLines={1}>
         {name}
       </ThemedText>
@@ -69,8 +69,8 @@ export function GameCard({ game, footer }: { game: GameRow; footer?: React.React
           {formatDateTime(game.scheduled_at, locale)}
         </ThemedText>
       </View>
-      {line(game.away?.name ?? '?', game.away_score, awayWin)}
-      {line(game.home?.name ?? '?', game.home_score, homeWin)}
+      {line(game.away?.name ?? '?', game.away_score, awayWin, game.away?.logo_url)}
+      {line(game.home?.name ?? '?', game.home_score, homeWin, game.home?.logo_url)}
       {footer}
     </Pressable>
   );

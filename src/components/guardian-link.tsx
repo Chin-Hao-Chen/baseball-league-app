@@ -54,6 +54,7 @@ export function GuardianLink({ showChildren = true }: { showChildren?: boolean }
             leading={<TeamBadge name={`${c.first_name} ${c.last_name}`} />}
             title={`${c.first_name} ${c.last_name}`}
             subtitle={c.club?.name}
+            trailingAction
             trailing={
               <Button
                 compact

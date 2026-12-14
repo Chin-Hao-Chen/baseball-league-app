@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
 import { GuardianLink } from '@/components/guardian-link';
@@ -10,6 +10,7 @@ import { AddPanel, Button, Card, ErrorText, Field, IconTile, ListItem, Screen, S
 import { useI18n } from '@/i18n';
 import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
+import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
 import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 
@@ -20,9 +21,12 @@ export default function ProfileScreen() {
   const { t, lang, setLang } = useI18n();
 
   const languagePicker = (
-    <Section title={t('profile.language')}>
-      <Segmented options={languages} value={lang} onChange={setLang} />
-    </Section>
+    <>
+      <Section title={t('profile.language')}>
+        <Segmented options={languages} value={lang} onChange={setLang} />
+      </Section>
+      <ThemePicker />
+    </>
   );
 
   if (!session) {
@@ -206,6 +210,25 @@ function SetPassword() {
         ) : null}
         <Button icon="key" label={t('profile.savePassword')} onPress={save} busy={busy} disabled={password.length < 6} variant="secondary" />
       </Card>
+    </Section>
+  );
+}
+
+// 外觀：跟隨系統／淺色／深色
+function ThemePicker() {
+  const { t } = useI18n();
+  const pref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
+  return (
+    <Section title={t('tools.theme')}>
+      <Segmented
+        options={[
+          { value: 'auto', label: t('tools.themeAuto') },
+          { value: 'light', label: t('tools.themeLight') },
+          { value: 'dark', label: t('tools.themeDark') },
+        ]}
+        value={pref}
+        onChange={(v) => setThemePref(v as ThemePref)}
+      />
     </Section>
   );
 }

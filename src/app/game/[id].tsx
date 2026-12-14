@@ -25,8 +25,8 @@ type Game = {
   away_team_id: string;
   competition: { id: string; name: string; league_id: string } | null;
   venue: { name: string; address: string | null } | null;
-  home: { name: string; club_id: string } | null;
-  away: { name: string; club_id: string } | null;
+  home: { name: string; club_id: string; logo_url: string | null } | null;
+  away: { name: string; club_id: string; logo_url: string | null } | null;
 };
 
 // 比賽頁：比分、即時比分表與比賽紀錄（記分員同步後即時更新）、出勤、場地
@@ -41,7 +41,7 @@ export default function GameScreen() {
         supabase
           .from('games')
           .select(
-            'id, scheduled_at, status, home_score, away_score, home_team_id, away_team_id, competition:competitions(id, name, league_id), venue:venues(name, address), home:teams!games_home_team_id_fkey(name, club_id), away:teams!games_away_team_id_fkey(name, club_id)',
+            'id, scheduled_at, status, home_score, away_score, home_team_id, away_team_id, competition:competitions(id, name, league_id), venue:venues(name, address), home:teams!games_home_team_id_fkey(name, club_id, logo_url), away:teams!games_away_team_id_fkey(name, club_id, logo_url)',
           )
           .eq('id', id)
           .single(),
@@ -61,10 +61,10 @@ export default function GameScreen() {
   const white = { color: '#fff' };
   const dim = { color: 'rgba(255,255,255,0.7)' };
 
-  const side = (name: string, label: string, teamId: string) => (
+  const side = (name: string, label: string, teamId: string, logo?: string | null) => (
     <View style={styles.side}>
       <View>
-        <TeamBadge name={name} size={60} />
+        <TeamBadge name={name} size={60} uri={logo} />
         <View style={styles.star}>
           <FollowButton kind="team" id={teamId} size={18} />
         </View>
@@ -90,11 +90,11 @@ export default function GameScreen() {
               </View>
             </View>
             <View style={styles.score}>
-              {side(g.away?.name ?? '?', t('common.away'), g.away_team_id)}
+              {side(g.away?.name ?? '?', t('common.away'), g.away_team_id, g.away?.logo_url)}
               <ThemedText type="score" style={white}>
                 {played ? `${g.away_score}–${g.home_score}` : t('common.vs')}
               </ThemedText>
-              {side(g.home?.name ?? '?', t('common.home'), g.home_team_id)}
+              {side(g.home?.name ?? '?', t('common.home'), g.home_team_id, g.home?.logo_url)}
             </View>
             <View style={styles.when}>
               <Icon name="time-outline" size={16} color="rgba(255,255,255,0.7)" />

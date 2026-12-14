@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, ListItem, Row, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { ScheduleImport } from '@/components/imports';
 import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { must, parseDateTime, useLoad } from '@/lib/use-load';
@@ -109,6 +110,7 @@ export default function ManageCompetitionScreen() {
             ) : (
               <EmptyState icon="calendar-outline" text={t('manageCompetition.needTwo')} />
             )}
+            {approved.length >= 2 ? <ScheduleImport competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} /> : null}
           </Section>
         </>
       ) : null}

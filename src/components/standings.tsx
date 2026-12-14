@@ -9,11 +9,11 @@ import { useI18n } from '@/i18n';
 
 export type ScoredGame = GameRow & { home_team_id: string; away_team_id: string };
 
-type Standing = { teamId: string; name: string; w: number; l: number; t: number; rs: number; ra: number; gb: number };
+type Standing = { teamId: string; name: string; logo?: string | null; w: number; l: number; t: number; rs: number; ra: number; gb: number };
 
 // 依完賽比賽算出戰績：勝率排序，同勝率比得失分差
-export function standings(teams: { id: string; name: string }[], games: ScoredGame[]): Standing[] {
-  const table = new Map<string, Standing>(teams.map((t) => [t.id, { teamId: t.id, name: t.name, w: 0, l: 0, t: 0, rs: 0, ra: 0, gb: 0 }]));
+export function standings(teams: { id: string; name: string; logo_url?: string | null }[], games: ScoredGame[]): Standing[] {
+  const table = new Map<string, Standing>(teams.map((t) => [t.id, { teamId: t.id, name: t.name, logo: t.logo_url, w: 0, l: 0, t: 0, rs: 0, ra: 0, gb: 0 }]));
   for (const g of games) {
     if (g.status !== 'final') continue;
     const home = table.get(g.home_team_id);
@@ -52,7 +52,7 @@ function fmtPct(s: Standing) {
 }
 
 // 排名表（草野球式）：名次、隊徽與隊名、勝、敗、和、勝率、勝差；每支球隊旁有追蹤星號
-export function StandingsTable({ teams, games }: { teams: { id: string; name: string }[]; games: ScoredGame[] }) {
+export function StandingsTable({ teams, games }: { teams: { id: string; name: string; logo_url?: string | null }[]; games: ScoredGame[] }) {
   const { t } = useI18n();
   const theme = useTheme();
   const table = standings(teams, games);
@@ -77,7 +77,7 @@ export function StandingsTable({ teams, games }: { teams: { id: string; name: st
               {i + 1}
             </ThemedText>
             <View style={[styles.team, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
-              <TeamBadge name={s.name} size={26} />
+              <TeamBadge name={s.name} size={26} uri={s.logo} />
               <ThemedText type="smallBold" numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: 900 }}>
                 {s.name}
               </ThemedText>

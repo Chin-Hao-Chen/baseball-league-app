@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MediaPicker } from '@/components/media-picker';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, EmptyState, ErrorText, Field, ListItem, Screen, Section, Segmented } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,6 +15,7 @@ type Data = {
     id: string;
     name: string;
     club_id: string;
+    logo_url: string | null;
     team_rosters: { jersey_number: string | null; role: string; player: { id: string; first_name: string; last_name: string } | null }[];
   };
   clubPlayers: { id: string; first_name: string; last_name: string }[];
@@ -39,7 +41,7 @@ export default function ManageTeamScreen() {
     const team = await must<Data['team']>(
       supabase
         .from('teams')
-        .select('id, name, club_id, team_rosters(jersey_number, role, player:players(id, first_name, last_name))')
+        .select('id, name, club_id, logo_url, team_rosters(jersey_number, role, player:players(id, first_name, last_name))')
         .eq('id', id)
         .single(),
     );
@@ -63,13 +65,20 @@ export default function ManageTeamScreen() {
   return (
     <Screen title={data?.team.name ?? ''}>
       <ErrorText message={error ?? actionError} />
+      {data ? (
+        <Section title={t('tools.logo')}>
+          <MediaPicker kind="teams" id={data.team.id} name={data.team.name} url={data.team.logo_url} onChange={reload} />
+        </Section>
+      ) : null}
       <Section title={`${t('manageTeam.roster')} · ${roster.length}`}>
         {roster.map((r) => (
           <ListItem
             key={r.player!.id}
             leading={<Jersey number={r.jersey_number} />}
+            href={`/player/${r.player!.id}`}
             title={`${r.player!.first_name} ${r.player!.last_name}`}
             subtitle={r.role !== 'player' ? t(`roles.${r.role}`) : undefined}
+            trailingAction
             trailing={<Button compact label={t('common.remove')} variant="danger" onPress={() => remove(r.player!.id)} />}
           />
         ))}

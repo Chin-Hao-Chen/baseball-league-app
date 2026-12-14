@@ -4,11 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
-type Kind = 'league' | 'team';
+type Kind = 'league' | 'team' | 'player';
 
 type FollowsState = {
   leagues: Set<string>;
   teams: Set<string>;
+  players: Set<string>;
   isFollowing: (kind: Kind, id: string) => boolean;
   toggle: (kind: Kind, id: string) => Promise<void>;
 };
@@ -16,23 +17,30 @@ type FollowsState = {
 const FollowsContext = createContext<FollowsState>({
   leagues: new Set(),
   teams: new Set(),
+  players: new Set(),
   isFollowing: () => false,
   toggle: async () => {},
 });
 
-// 球迷追蹤的聯盟與球隊；Home 與 Game 分頁用來挑出「我關心的比賽」
+// 球迷追蹤的聯盟、球隊與球員；Home 與 Game 分頁用來挑出「我關心的比賽」
 export function FollowsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
   const [leagues, setLeagues] = useState<Set<string>>(new Set());
   const [teams, setTeams] = useState<Set<string>>(new Set());
+  const [players, setPlayers] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!userId) {
       setLeagues(new Set());
       setTeams(new Set());
+      setPlayers(new Set());
       return;
     }
+    supabase
+      .from('player_follows')
+      .select('player_id')
+      .then(({ data }) => setPlayers(new Set((data ?? []).map((f) => f.player_id as string))));
     supabase
       .from('follows')
       .select('league_id, team_id')
@@ -46,6 +54,19 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
     async (kind: Kind, id: string) => {
       if (!userId) {
         router.push('/sign-in');
+        return;
+      }
+      if (kind === 'player') {
+        const next = new Set(players);
+        if (players.has(id)) {
+          next.delete(id);
+          setPlayers(next);
+          await supabase.from('player_follows').delete().eq('player_id', id);
+        } else {
+          next.add(id);
+          setPlayers(next);
+          await supabase.from('player_follows').insert({ player_id: id });
+        }
         return;
       }
       const column = kind === 'league' ? 'league_id' : 'team_id';
@@ -62,12 +83,12 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
         await supabase.from('follows').insert(kind === 'league' ? { league_id: id } : { team_id: id });
       }
     },
-    [userId, leagues, teams],
+    [userId, leagues, teams, players],
   );
 
-  const isFollowing = useCallback((kind: Kind, id: string) => (kind === 'league' ? leagues : teams).has(id), [leagues, teams]);
+  const isFollowing = useCallback((kind: Kind, id: string) => (kind === 'league' ? leagues : kind === 'team' ? teams : players).has(id), [leagues, teams, players]);
 
-  return <FollowsContext.Provider value={{ leagues, teams, isFollowing, toggle }}>{children}</FollowsContext.Provider>;
+  return <FollowsContext.Provider value={{ leagues, teams, players, isFollowing, toggle }}>{children}</FollowsContext.Provider>;
 }
 
 export function useFollows() {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { gameSelect } from '@/components/game-card';
+import { Leaders } from '@/components/leaders';
 import { ProfileButton } from '@/components/profile-button';
 import { StandingsTable, type ScoredGame } from '@/components/standings';
 import { EmptyState, ErrorText, IconTile, ListItem, Screen, Section, Segmented } from '@/components/ui';
@@ -10,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 
 type Competition = { id: string; name: string; season: string; status: string; league_id: string; league: { name: string } | null };
-type Entry = { status: string; team: { id: string; name: string } | null };
+type Entry = { status: string; team: { id: string; name: string; logo_url: string | null } | null };
 
 const statusOrder: Record<string, number> = { active: 0, registration: 1, finished: 2, draft: 3 };
 
@@ -36,7 +37,7 @@ export default function StatsScreen() {
   const { data: table } = useLoad(async () => {
     if (!current) return null;
     const [entries, games] = await Promise.all([
-      must<Entry[]>(supabase.from('competition_entries').select('status, team:teams(id, name)').eq('competition_id', current.id)),
+      must<Entry[]>(supabase.from('competition_entries').select('status, team:teams(id, name, logo_url)').eq('competition_id', current.id)),
       must<ScoredGame[]>(supabase.from('games').select(`${gameSelect}, home_team_id, away_team_id`).eq('competition_id', current.id)),
     ]);
     return { teams: entries.filter((e) => e.status === 'approved' && e.team).map((e) => e.team!), games };
@@ -60,7 +61,11 @@ export default function StatsScreen() {
           <ListItem href={`/competition/${current.id}`} leading={<IconTile name="calendar" />} title={current.name} subtitle={t('game.seeCompetition')} />
         </Section>
       ) : null}
-      {current ? <EmptyState icon="stats-chart-outline" text={t('stats.more')} /> : null}
+      {current ? (
+        <Section title={t('leaders.title')}>
+          <Leaders competitionId={current.id} />
+        </Section>
+      ) : null}
     </Screen>
   );
 }

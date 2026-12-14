@@ -15,7 +15,7 @@ type Competition = {
   season: string;
   status: string;
   league: { name: string } | null;
-  competition_entries: { status: string; team: { id: string; name: string; club: { name: string } | null } | null }[];
+  competition_entries: { status: string; team: { id: string; name: string; logo_url: string | null; club: { name: string } | null } | null }[];
 };
 
 type Tab = 'standings' | 'schedule' | 'results';
@@ -30,7 +30,7 @@ export default function CompetitionScreen() {
         must<Competition>(
           supabase
             .from('competitions')
-            .select('id, name, level, season, status, league:leagues(name), competition_entries(status, team:teams(id, name, club:clubs(name)))')
+            .select('id, name, level, season, status, league:leagues(name), competition_entries(status, team:teams(id, name, logo_url, club:clubs(name)))')
             .eq('id', id)
             .single(),
         ),

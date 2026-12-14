@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { competitionTone } from '@/components/game-card';
+import { RosterImport } from '@/components/imports';
 import { ThemedText } from '@/components/themed-text';
 import {
   AddPanel,
@@ -22,6 +23,7 @@ import {
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { parseWhen } from '@/lib/csv';
 import { must, useLoad } from '@/lib/use-load';
 
 type Player = {
@@ -49,6 +51,7 @@ type ClubData = {
     from_club: { name: string } | null;
     player: { first_name: string; last_name: string } | null;
   }[];
+  friendlies: { id: string; scheduled_at: string; status: string; home: { name: string } | null; away: { name: string } | null }[];
 };
 
 const entryTone = { pending: 'warning', approved: 'success', rejected: 'accent' } as const;
@@ -70,7 +73,7 @@ export default function ManageClubScreen() {
     );
     const leagueIds = club.league_clubs.filter((l) => l.status === 'active' && l.league).map((l) => l.league!.id);
     const teamIds = club.teams.map((team) => team.id);
-    const [players, openCompetitions, entries, transfers] = await Promise.all([
+    const [players, openCompetitions, entries, transfers, friendlies] = await Promise.all([
       must<Player[]>(
         supabase
           .from('players')
@@ -93,8 +96,16 @@ export default function ManageClubScreen() {
           .eq('to_club_id', clubId)
           .eq('status', 'pending'),
       ),
+      must<ClubData['friendlies']>(
+        supabase
+          .from('games')
+          .select('id, scheduled_at, status, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)')
+          .eq('friendly_club_id', clubId)
+          .order('scheduled_at', { ascending: false })
+          .limit(20),
+      ),
     ]);
-    return { club, players, openCompetitions, entries, transfers };
+    return { club, players, openCompetitions, entries, transfers, friendlies };
   }, [clubId]);
 
   async function run(query: PromiseLike<{ error: { message: string } | null }>) {
@@ -198,6 +209,22 @@ export default function ManageClubScreen() {
         <CreateTeam clubId={clubId} onDone={reload} />
       </Section>
 
+      {club && club.teams.length > 0 && (
+        <Section title={t('tools.friendly')}>
+          {data?.friendlies.map((g) => (
+            <ListItem
+              key={g.id}
+              href={`/game/${g.id}`}
+              leading={<IconTile name="baseball-outline" />}
+              title={`${g.away?.name ?? ''} @ ${g.home?.name ?? ''}`}
+              subtitle={new Date(g.scheduled_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+              trailing={g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : g.status === 'final' ? <Pill label="FINAL" tone="neutral" /> : null}
+            />
+          ))}
+          <CreateFriendly clubId={clubId} teams={club.teams} onDone={reload} />
+        </Section>
+      )}
+
       {data && data.openCompetitions.length > 0 && (
         <Section title={t('manageClub.enter')}>
           {data.openCompetitions.map((c) => (
@@ -238,6 +265,7 @@ export default function ManageClubScreen() {
           />
         ))}
         <CreatePlayer clubId={clubId} onDone={reload} />
+        {data ? <RosterImport clubId={clubId} teams={club?.teams ?? []} players={data.players} onDone={reload} /> : null}
       </Section>
     </Screen>
   );
@@ -381,6 +409,95 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
           />
           <ErrorText message={error} />
           <Button icon="person-add" label={t('manageClub.newPlayer')} onPress={submit} disabled={!first.trim() || !last.trim()} />
+        </>
+      )}
+    </AddPanel>
+  );
+}
+
+// 友誼賽：自己的球隊對任何球隊（含其他俱樂部），不計入排名與個人數據
+function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id: string; name: string }[]; onDone: () => void }) {
+  const { t } = useI18n();
+  const [mine, setMine] = useState<string | null>(teams[0]?.id ?? null);
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<{ id: string; name: string; club: { name: string } | null }[]>([]);
+  const [opponent, setOpponent] = useState<{ id: string; name: string } | null>(null);
+  const [side, setSide] = useState<'home' | 'away'>('home');
+  const [when, setWhen] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) return setFound([]);
+    let live = true;
+    const timer = setTimeout(async () => {
+      const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
+      if (live) setFound((data as unknown as typeof found) ?? []);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query, mine]);
+
+  async function submit(close: () => void) {
+    const date = parseWhen(when);
+    if (!date) return setError(t('tools.badDate'));
+    if (!mine || !opponent || mine === opponent.id) return setError(t('tools.sameTeam'));
+    setBusy(true);
+    const { error } = await supabase.from('games').insert({
+      friendly_club_id: clubId,
+      home_team_id: side === 'home' ? mine : opponent.id,
+      away_team_id: side === 'home' ? opponent.id : mine,
+      scheduled_at: date.toISOString(),
+    });
+    setBusy(false);
+    if (error) return setError(error.message);
+    setError(null);
+    setWhen('');
+    setOpponent(null);
+    setQuery('');
+    close();
+    onDone();
+  }
+
+  return (
+    <AddPanel label={t('tools.newFriendly')}>
+      {(close) => (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('tools.friendlyHint')}
+          </ThemedText>
+          <ThemedText type="label" themeColor="textSecondary">
+            {t('tools.myTeam')}
+          </ThemedText>
+          <Segmented wrap options={teams.map((x) => ({ value: x.id, label: x.name }))} value={mine} onChange={setMine} />
+          <ThemedText type="label" themeColor="textSecondary">
+            {t('tools.opponent')}
+          </ThemedText>
+          {opponent ? (
+            <ListItem leading={<TeamBadge name={opponent.name} size={32} />} title={opponent.name} trailingAction trailing={<Button variant="secondary" icon="close" label={t('tools.remove')} onPress={() => setOpponent(null)} />} />
+          ) : (
+            <>
+              <Field label={t('tools.searchTeam')} value={query} onChangeText={setQuery} placeholder="Barracudas" />
+              {found.map((x) => (
+                <ListItem key={x.id} onPress={() => setOpponent({ id: x.id, name: x.name })} leading={<TeamBadge name={x.name} size={32} />} title={x.name} subtitle={x.club?.name} />
+              ))}
+            </>
+          )}
+          <Segmented
+            wrap
+            options={[
+              { value: 'home', label: t('tools.weAreHome') },
+              { value: 'away', label: t('tools.weAreAway') },
+            ]}
+            value={side}
+            onChange={(v) => setSide(v as 'home' | 'away')}
+          />
+          <Field label={t('manageCompetition.start')} value={when} onChangeText={setWhen} placeholder="2027-04-12 14:00" />
+          <ErrorText message={error} />
+          <Button icon="add" label={t('tools.create')} onPress={() => submit(close)} busy={busy} disabled={!opponent || !when.trim()} />
         </>
       )}
     </AddPanel>

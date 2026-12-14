@@ -274,3 +274,51 @@ export function useGameFeed(gameId: string) {
 
 export const sideName = (ctx: GameContext, side: Side) => (side === 0 ? ctx.game.away?.name : ctx.game.home?.name) ?? '?';
 export const battingName = (ctx: GameContext, s: GameState) => sideName(ctx, battingSide(s));
+
+// ───────────── 數據：把多場比賽重播後累計 ─────────────
+
+// 友誼賽（competition_id 為空）不計入個人數據
+type StatGameRow = { id: string; status: string; home_team_id: string; away_team_id: string; competition: { rules: { innings?: number } | null } | null };
+export type StatsBundle = {
+  games: import('@/lib/scoring/stats').ScoredGame[];
+  names: Record<string, string>;
+  teamNames: Record<string, string>;
+  teamGames: Record<string, number>;
+};
+
+export async function loadScoredGames(filter: { competitionId: string } | { playerId: string }): Promise<StatsBundle> {
+  let ids: string[];
+  if ('competitionId' in filter) {
+    const rows = await must<{ id: string }[]>(supabase.from('games').select('id').eq('competition_id', filter.competitionId).in('status', ['live', 'final']));
+    ids = rows.map((r) => r.id);
+  } else {
+    const rows = await must<{ game_id: string }[]>(supabase.from('game_lineups').select('game_id').eq('player_id', filter.playerId));
+    ids = [...new Set(rows.map((r) => r.game_id))];
+  }
+  if (!ids.length) return { games: [], names: {}, teamNames: {}, teamGames: {} };
+  const [games, lineupRows, eventRows] = await Promise.all([
+    must<StatGameRow[]>(supabase.from('games').select('id, status, home_team_id, away_team_id, competition:competitions(rules)').in('id', ids).in('status', ['live', 'final']).not('competition_id', 'is', null)),
+    must<(LineupRow & { game_id: string })[]>(supabase.from('game_lineups').select('game_id, side, player_id, batting_order, position, is_starter').in('game_id', ids)),
+    must<(EventRow & { game_id: string })[]>(supabase.from('game_events').select('game_id, seq, payload').in('game_id', ids).order('seq')),
+  ]);
+  const scored = games.flatMap((g) => {
+    const lu = lineupsFromRows(lineupRows.filter((r) => r.game_id === g.id));
+    if (!lu) return [];
+    const ev = eventRows.filter((r) => r.game_id === g.id).map((r) => ({ seq: r.seq, ev: r.payload }));
+    return [{ id: g.id, teams: [g.away_team_id, g.home_team_id] as [string, string], state: replay(lu, g.competition?.rules?.innings ?? 9, ev), final: g.status === 'final' }];
+  });
+  const playerIds = [...new Set(lineupRows.map((r) => r.player_id))];
+  const teamIds = [...new Set(games.flatMap((g) => [g.home_team_id, g.away_team_id]))];
+  const [players, teams] = await Promise.all([
+    playerIds.length ? must<{ id: string; first_name: string; last_name: string }[]>(supabase.from('players').select('id, first_name, last_name').in('id', playerIds)) : [],
+    must<{ id: string; name: string }[]>(supabase.from('teams').select('id, name').in('id', teamIds)),
+  ]);
+  const teamGames: Record<string, number> = {};
+  for (const g of scored) if (g.final) for (const t of g.teams) teamGames[t] = (teamGames[t] ?? 0) + 1;
+  return {
+    games: scored,
+    names: Object.fromEntries(players.map((p) => [p.id, `${p.first_name} ${p.last_name}`])),
+    teamNames: Object.fromEntries(teams.map((t) => [t.id, t.name])),
+    teamGames,
+  };
+}

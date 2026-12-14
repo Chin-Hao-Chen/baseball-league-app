@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
@@ -254,8 +255,9 @@ export function teamColor(name: string) {
   return badgePalette[hash % badgePalette.length];
 }
 
-// 球隊徽章：用名稱縮寫與固定配色，之後可換成上傳的隊徽
-export function TeamBadge({ name, size = 40 }: { name: string; size?: number }) {
+// 球隊徽章／頭像：有上傳的隊徽或照片就顯示圖片，否則用名稱縮寫與固定配色
+export function TeamBadge({ name, size = 40, uri }: { name: string; size?: number; uri?: string | null }) {
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
   const color = teamColor(name);
   const initials = name
     .split(/\s+/)
