@@ -77,6 +77,7 @@ export const en = {
     allIn: 'Every club player is already on this roster. Add new players on the club page first.',
   },
   profile: {
+    setup: 'Choose how you use the app', setupHint: 'Player, fan or league/club admin',
     password: 'Password', passwordHint: 'Set a password so you can sign in without waiting for an email.', newPassword: 'New password', savePassword: 'Save password', passwordSaved: 'Password saved.',
     title: 'Profile', signedOut: 'Fans can follow games without an account. Players and admins, please sign in.',
     signInOrUp: 'Sign in or sign up', account: 'Signed in as', player: 'My player profile',
@@ -188,6 +189,7 @@ export const fr: DeepStrings<Strings> = {
     allIn: "Tous les joueurs du club sont déjà dans l'effectif. Ajoutez d'abord de nouveaux joueurs sur la page du club.",
   },
   profile: {
+    setup: 'Choisir votre utilisation', setupHint: 'Joueur, fan ou responsable de ligue/club',
     password: 'Mot de passe', passwordHint: 'Définissez un mot de passe pour vous connecter sans attendre d’e-mail.', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer', passwordSaved: 'Mot de passe enregistré.',
     title: 'Profil', signedOut: 'Les fans peuvent suivre les matchs sans compte. Joueurs et responsables, connectez-vous.',
     signInOrUp: 'Se connecter ou s’inscrire', account: 'Connecté en tant que', player: 'Mon profil de joueur',
@@ -296,6 +298,7 @@ export const de: DeepStrings<Strings> = {
     allIn: 'Alle Vereinsspieler sind bereits im Kader. Neue Spieler zuerst auf der Vereinsseite hinzufügen.',
   },
   profile: {
+    setup: 'Nutzung der App wählen', setupHint: 'Spieler, Fan oder Liga-/Vereinsleitung',
     password: 'Passwort', passwordHint: 'Lege ein Passwort fest, um dich ohne E-Mail anzumelden.', newPassword: 'Neues Passwort', savePassword: 'Passwort speichern', passwordSaved: 'Passwort gespeichert.',
     title: 'Profil', signedOut: 'Fans können Spiele ohne Konto verfolgen. Spieler und Verantwortliche bitte anmelden.',
     signInOrUp: 'Anmelden oder registrieren', account: 'Angemeldet als', player: 'Mein Spielerprofil',
@@ -404,6 +407,7 @@ export const ja: DeepStrings<Strings> = {
     allIn: 'クラブの選手は全員このロースターにいます。新しい選手はクラブページで先に追加してください。',
   },
   profile: {
+    setup: 'アプリの使い方を選ぶ', setupHint: '選手・ファン・リーグ／クラブ運営',
     password: 'パスワード', passwordHint: 'パスワードを設定すると、メールを待たずにログインできます。', newPassword: '新しいパスワード', savePassword: 'パスワードを保存', passwordSaved: 'パスワードを保存しました。',
     title: 'プロフィール', signedOut: 'ファンはアカウントなしで試合を見られます。選手と管理者はログインしてください。',
     signInOrUp: 'ログイン / 新規登録', account: 'ログイン中のアカウント', player: '選手プロフィール',

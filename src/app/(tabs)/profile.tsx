@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { PlayerLink } from '@/components/player-link';
 import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
@@ -55,6 +55,12 @@ export default function ProfileScreen() {
           <PlayerLink />
         </Section>
       )}
+      <ListItem
+        href="/welcome"
+        leading={<IconTile name="compass" />}
+        title={t('profile.setup')}
+        subtitle={t('profile.setupHint')}
+      />
       <SetPassword />
       {languagePicker}
       <View style={{ marginTop: 12 }}>
