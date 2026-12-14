@@ -11,26 +11,27 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return <Text style={[{ color: theme[themeColor ?? 'text'] }, webFont, styles[type], style]} {...rest} />;
 }
+
+// 網頁版用 Noto Sans TC；手機用系統字型（中文是蘋方／思源黑體），只套粗細
+const webFont = Platform.OS === 'web' ? { fontFamily: Fonts.sans } : null;
 
 const styles = StyleSheet.create({
   headline: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: 700,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: 900,
   },
   label: {
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: 700,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   score: {
     fontSize: 44,
     lineHeight: 50,
-    fontWeight: 800,
+    fontWeight: 900,
     fontVariant: ['tabular-nums'],
   },
   small: {
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
   smallBold: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: 700,
+    fontWeight: 800,
   },
   default: {
     fontSize: 16,
@@ -49,15 +50,15 @@ const styles = StyleSheet.create({
     fontWeight: 500,
   },
   title: {
-    fontSize: 34,
-    fontWeight: 800,
-    lineHeight: 40,
+    fontSize: 28,
+    fontWeight: 900,
+    lineHeight: 36,
     letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: 700,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: 900,
     letterSpacing: -0.3,
   },
   link: {
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#3c87f7',
+    color: '#111111', textDecorationLine: 'underline',
   },
   code: {
     fontFamily: Fonts.mono,

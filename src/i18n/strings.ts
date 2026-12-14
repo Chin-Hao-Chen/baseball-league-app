@@ -40,7 +40,7 @@ export const en = {
   explore: { title: 'Explore', subtitle: 'Leagues, standings and live scores', empty: 'No public leagues yet.', competitions: '{n} competitions', games: 'Games', leagues: 'Leagues' },
   league: { competitions: 'Competitions', clubs: 'Clubs', noCompetitions: 'No competitions yet.' },
   competition: {
-    standings: 'Standings', schedule: 'Upcoming', results: 'Results', team: 'Team', w: 'W', l: 'L', t: 'T', diff: '+/-',
+    standings: 'Standings', schedule: 'Upcoming', results: 'Results', team: 'Team', w: 'W', l: 'L', t: 'T', diff: '+/-', pct: 'PCT', gb: 'GB',
     noTeams: 'No approved teams yet.', noUpcoming: 'No upcoming games.', noResults: 'No results yet.',
   },
   game: { 
@@ -175,7 +175,7 @@ export const fr: DeepStrings<Strings> = {
   explore: { title: 'Explorer', subtitle: 'Ligues, classements et scores en direct', empty: 'Aucune ligue publique pour le moment.', competitions: '{n} compétitions', games: 'Matchs', leagues: 'Ligues' },
   league: { competitions: 'Compétitions', clubs: 'Clubs', noCompetitions: 'Aucune compétition pour le moment.' },
   competition: {
-    standings: 'Classement', schedule: 'À venir', results: 'Résultats', team: 'Équipe', w: 'V', l: 'D', t: 'N', diff: '+/-',
+    standings: 'Classement', schedule: 'À venir', results: 'Résultats', team: 'Équipe', w: 'V', l: 'D', t: 'N', diff: '+/-', pct: '%', gb: 'Éc.',
     noTeams: 'Aucune équipe approuvée.', noUpcoming: 'Aucun match à venir.', noResults: 'Aucun résultat pour le moment.',
   },
   game: { 
@@ -307,7 +307,7 @@ export const de: DeepStrings<Strings> = {
   explore: { title: 'Entdecken', subtitle: 'Ligen, Tabellen und Live-Ergebnisse', empty: 'Noch keine öffentlichen Ligen.', competitions: '{n} Wettbewerbe', games: 'Spiele', leagues: 'Ligen' },
   league: { competitions: 'Wettbewerbe', clubs: 'Vereine', noCompetitions: 'Noch keine Wettbewerbe.' },
   competition: {
-    standings: 'Tabelle', schedule: 'Nächste Spiele', results: 'Ergebnisse', team: 'Team', w: 'S', l: 'N', t: 'U', diff: '+/-',
+    standings: 'Tabelle', schedule: 'Nächste Spiele', results: 'Ergebnisse', team: 'Team', w: 'S', l: 'N', t: 'U', diff: '+/-', pct: '%', gb: 'Rück.',
     noTeams: 'Noch keine genehmigten Teams.', noUpcoming: 'Keine anstehenden Spiele.', noResults: 'Noch keine Ergebnisse.',
   },
   game: { 
@@ -439,7 +439,7 @@ export const ja: DeepStrings<Strings> = {
   explore: { title: '探す', subtitle: 'リーグ・順位表・ライブスコア', empty: '公開中のリーグはまだありません。', competitions: '{n}大会', games: '試合', leagues: 'リーグ' },
   league: { competitions: '大会', clubs: 'クラブ', noCompetitions: '大会はまだありません。' },
   competition: {
-    standings: '順位表', schedule: '今後の試合', results: '結果', team: 'チーム', w: '勝', l: '敗', t: '分', diff: '得失点',
+    standings: '順位表', schedule: '今後の試合', results: '結果', team: 'チーム', w: '勝', l: '敗', t: '分', diff: '得失点', pct: '勝率', gb: '差',
     noTeams: '承認済みのチームはまだありません。', noUpcoming: '今後の試合はありません。', noResults: '結果はまだありません。',
   },
   game: { 

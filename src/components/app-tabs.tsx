@@ -4,7 +4,7 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 
-// 底部四個分頁；個人資料與管理功能在右上角頭像
+// 底部四個分頁（草野球式：黑色選中、Android 用黃色指示）；個人資料與管理功能在右上角頭像
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
@@ -13,7 +13,7 @@ export default function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={colors.backgroundElement}
-      indicatorColor={colors.brandSoft}
+      indicatorColor={colors.lamp}
       tintColor={colors.brand}
       labelStyle={{ selected: { color: colors.brand } }}>
       <NativeTabs.Trigger name="index">

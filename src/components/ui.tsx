@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, TextInp
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Line, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 
@@ -36,15 +36,22 @@ export function Screen({
   return (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       <SafeAreaView style={styles.fill} edges={tab ? ['top'] : []}>
-        <ScrollView contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 72 : Spacing.three) : Spacing.three }]}>
+        <ScrollView
+          stickyHeaderIndices={title ? [0] : undefined}
+          contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 56 : Spacing.two) : Spacing.two }]}>
           {title ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: Spacing.one }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <ThemedText type="title">{title}</ThemedText>
-                {subtitle ? <ThemedText themeColor="textSecondary">{subtitle}</ThemedText> : null}
-              </View>
+            // 草野球式頁首：粗體大標題固定在最上方，右側放頭像
+            <View style={[styles.pageHeader, { backgroundColor: theme.background }]}>
+              <ThemedText type="title" style={{ flex: 1 }} numberOfLines={1}>
+                {title}
+              </ThemedText>
               {headerRight}
             </View>
+          ) : null}
+          {title && subtitle ? (
+            <ThemedText type="small" themeColor="textSecondary" style={{ marginTop: -6 }}>
+              {subtitle}
+            </ThemedText>
           ) : null}
           {hero}
           {children}
@@ -57,7 +64,7 @@ export function Screen({
 export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: 'brand' | 'accent' }) {
   const theme = useTheme();
   const bg = tone === 'brand' ? theme.brand : tone === 'accent' ? theme.accent : theme.backgroundElement;
-  return <View style={[styles.card, shadow(theme.shadow), { backgroundColor: bg, borderColor: tone ? bg : theme.border }, style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: bg, borderColor: tone ? bg : theme.border }, style]}>{children}</View>;
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -92,8 +99,10 @@ export function Button({
   compact?: boolean;
 }) {
   const theme = useTheme();
-  const bg = { primary: theme.brand, secondary: theme.backgroundSelected, danger: theme.accentSoft, ghost: 'transparent' }[variant];
-  const fg = { primary: theme.textOnBrand, secondary: theme.text, danger: theme.accent, ghost: theme.brand }[variant];
+  // 草野球式按鈕：主要＝黑底，次要／危險＝框線，ghost＝純文字
+  const bg = { primary: theme.brand, secondary: theme.backgroundElement, danger: 'transparent', ghost: 'transparent' }[variant];
+  const fg = { primary: theme.textOnBrand, secondary: theme.text, danger: theme.accent, ghost: theme.text }[variant];
+  const bd = { primary: theme.brand, secondary: theme.border, danger: theme.border, ghost: 'transparent' }[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,7 +111,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,
-        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        { backgroundColor: bg, borderColor: bd, opacity: disabled ? 0.35 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}>
       {busy ? (
         <ActivityIndicator color={fg} />
@@ -135,7 +144,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       </ThemedText>
       <TextInput
         placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundSelected }]}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
         {...props}
       />
     </View>
@@ -203,12 +212,11 @@ export function ListItem({
       onPress={press}
       style={({ pressed }) => [
         styles.listItem,
-        shadow(theme.shadow),
         { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
       ]}>
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
-        <ThemedText type="headline" numberOfLines={2}>
+        <ThemedText type="headline" numberOfLines={2} style={{ fontSize: 16, lineHeight: 22, fontWeight: 800 }}>
           {title}
         </ThemedText>
         {subtitle ? (
@@ -233,12 +241,18 @@ export function IconTile({ name, tone = 'brand' }: { name: IconName; tone?: 'bra
   );
 }
 
-const badgePalette = ['#0F3D91', '#E23D4B', '#0E9F6E', '#7C3AED', '#D97706', '#0891B2', '#BE185D', '#4D7C0F'];
+// 草野球的隊色選項，加上幾個常見隊色
+const badgePalette = ['#111111', '#C0392B', '#2B6CB0', '#B7791F', '#7C4DBD', '#1B2A41', '#2F6B4F', '#0E7490'];
+
+// 依名稱固定配一個隊色（之後可改成球隊自己設定的代表色）
+export function teamColor(name: string) {
+  const hash = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return badgePalette[hash % badgePalette.length];
+}
 
 // 球隊徽章：用名稱縮寫與固定配色，之後可換成上傳的隊徽
 export function TeamBadge({ name, size = 40 }: { name: string; size?: number }) {
-  const hash = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const color = badgePalette[hash % badgePalette.length];
+  const color = teamColor(name);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -248,15 +262,17 @@ export function TeamBadge({ name, size = 40 }: { name: string; size?: number }) 
     .toUpperCase();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <ThemedText style={{ color: '#fff', fontWeight: 800, fontSize: size * 0.36, lineHeight: size * 0.44 }}>{initials}</ThemedText>
+      <ThemedText style={{ color: '#fff', fontWeight: 900, fontSize: size * 0.36, lineHeight: size * 0.44 }}>{initials}</ThemedText>
     </View>
   );
 }
 
-export function Pill({ label, tone = 'neutral', dot }: { label: string; tone?: 'neutral' | 'brand' | 'accent' | 'success' | 'warning'; dot?: boolean }) {
+export type PillTone = 'neutral' | 'brand' | 'accent' | 'success' | 'warning' | 'lamp';
+
+export function Pill({ label, tone = 'neutral', dot }: { label: string; tone?: PillTone; dot?: boolean }) {
   const theme = useTheme();
-  const bg = { neutral: theme.backgroundSelected, brand: theme.brandSoft, accent: theme.accentSoft, success: theme.successSoft, warning: theme.warningSoft }[tone];
-  const fg = { neutral: theme.textSecondary, brand: theme.brand, accent: theme.accent, success: theme.success, warning: theme.warning }[tone];
+  const bg = { neutral: theme.backgroundSelected, brand: theme.brandSoft, accent: theme.accentSoft, success: theme.successSoft, warning: theme.warningSoft, lamp: theme.lamp }[tone];
+  const fg = { neutral: theme.textSecondary, brand: theme.brand, accent: theme.accent, success: theme.success, warning: theme.warning, lamp: '#1B1B1B' }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: fg }} /> : null}
@@ -281,7 +297,7 @@ export function Segmented<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View style={[wrap ? styles.chips : styles.segmented, !wrap && { backgroundColor: theme.backgroundSelected }]}>
+    <View style={[wrap ? styles.chips : styles.segmented, !wrap && { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -292,13 +308,13 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               wrap ? styles.chip : styles.segment,
-              wrap && { backgroundColor: on ? theme.brand : theme.backgroundSelected },
-              !wrap && on && [{ backgroundColor: theme.backgroundElement }, shadow(theme.shadow)],
+              wrap && { backgroundColor: on ? theme.brand : theme.backgroundElement, borderColor: on ? theme.brand : theme.border },
+              !wrap && on && { backgroundColor: o.color ?? theme.brand },
             ]}>
             <ThemedText
               type="small"
               numberOfLines={1}
-              style={{ fontWeight: on ? 700 : 500, color: wrap && on ? theme.textOnBrand : on ? (o.color ?? theme.text) : theme.textSecondary }}>
+              style={{ fontWeight: on ? 800 : 600, color: on ? theme.textOnBrand : wrap ? theme.text : theme.textSecondary }}>
               {o.label}
             </ThemedText>
           </Pressable>
@@ -308,11 +324,9 @@ export function Segmented<T extends string>({
   );
 }
 
-export function shadow(color: string): ViewStyle {
-  return Platform.select<ViewStyle>({
-    web: { boxShadow: '0 1px 2px rgba(11,18,32,0.06), 0 4px 12px rgba(11,18,32,0.05)' } as ViewStyle,
-    default: { shadowColor: color, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  })!;
+// 草野球風格不用陰影，只靠細框線分層；保留這個函式讓既有元件不必改
+export function shadow(_color: string): ViewStyle {
+  return {};
 }
 
 const styles = StyleSheet.create({
@@ -325,21 +339,22 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  card: { padding: Spacing.three + 2, borderRadius: Radius.lg, gap: Spacing.two + 2, borderWidth: StyleSheet.hairlineWidth },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6, marginHorizontal: -(Spacing.three + 4), paddingHorizontal: Spacing.three + 4 },
+  card: { padding: Spacing.three, borderRadius: Radius.lg, gap: Spacing.two + 2, borderWidth: Line },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  button: { flexDirection: 'row', gap: 8, paddingVertical: 14, paddingHorizontal: Spacing.three, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  buttonCompact: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: Radius.sm },
+  button: { flexDirection: 'row', gap: 8, minHeight: 50, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.md, borderWidth: Line, alignItems: 'center', justifyContent: 'center' },
+  buttonCompact: { minHeight: 38, paddingVertical: 6, paddingHorizontal: 14, borderRadius: Radius.sm },
   field: { gap: 6 },
-  input: { borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  input: { borderRadius: Radius.sm, borderWidth: Line, paddingHorizontal: 12, minHeight: 48, paddingVertical: 10, fontSize: 16 },
   banner: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 12, borderRadius: Radius.md },
-  empty: { alignItems: 'center', gap: 8, padding: Spacing.four, borderRadius: Radius.lg, borderWidth: 1, borderStyle: 'dashed' },
-  listItem: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 22, paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: Line, borderStyle: 'dashed' },
+  listItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: Line },
   tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill, alignSelf: 'flex-start' },
-  segmented: { flexDirection: 'row', padding: 4, borderRadius: Radius.md, gap: 4 },
-  segment: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: Radius.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.pill },
+  segmented: { flexDirection: 'row', padding: 3, borderRadius: Radius.md, gap: 3, borderWidth: Line },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 9 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: Radius.sm, borderWidth: Line },
 });
 
 // 收合的新增表單：平常只顯示一個「＋ 新增…」按鈕，點開才顯示欄位
@@ -352,8 +367,8 @@ export function AddPanel({ label, children, open: initial = false }: { label: st
         accessibilityRole="button"
         onPress={() => setOpen(true)}
         style={({ pressed }) => [addStyles.collapsed, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
-        <Ionicons name="add-circle" size={20} color={theme.brand} />
-        <ThemedText type="smallBold" style={{ color: theme.brand }}>
+        <Ionicons name="add" size={20} color={theme.text} />
+        <ThemedText type="smallBold">
           {label}
         </ThemedText>
       </Pressable>
@@ -373,6 +388,6 @@ export function AddPanel({ label, children, open: initial = false }: { label: st
 }
 
 const addStyles = StyleSheet.create({
-  collapsed: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', padding: 14, borderRadius: Radius.lg, borderWidth: 1.5, borderStyle: 'dashed' },
+  collapsed: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: 50, padding: 12, borderRadius: Radius.md, borderWidth: Line, borderStyle: 'dashed' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

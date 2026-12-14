@@ -4,6 +4,7 @@ import { Switch } from 'react-native';
 import { competitionTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +24,7 @@ type LeagueData = {
 export default function ManageLeagueScreen() {
   const { roles } = useAuth();
   const { t } = useI18n();
+  const theme = useTheme();
   const leagueId = roles.league?.id;
   const { data, error, reload } = useLoad(
     () =>
@@ -65,6 +67,8 @@ export default function ManageLeagueScreen() {
               </ThemedText>
             </Grow>
             <Switch
+              trackColor={{ true: theme.lamp, false: theme.border }}
+              thumbColor="#FFFFFF"
               value={data.is_public}
               onValueChange={async (value) => {
                 await supabase.from('leagues').update({ is_public: value }).eq('id', data.id);

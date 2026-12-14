@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Pill, shadow, TeamBadge } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Pill, TeamBadge, type PillTone } from '@/components/ui';
+import { Line, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 import { formatDateTime } from '@/lib/use-load';
@@ -21,15 +21,15 @@ export type GameRow = {
 export const gameSelect =
   'id, scheduled_at, status, home_score, away_score, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)';
 
-export function statusTone(status: string) {
-  return status === 'live' ? 'accent' : status === 'final' ? 'neutral' : status === 'scheduled' ? 'brand' : 'warning';
+export function statusTone(status: string): PillTone {
+  return status === 'live' ? 'lamp' : status === 'final' ? 'neutral' : status === 'scheduled' ? 'brand' : 'warning';
 }
 
-export function competitionTone(status: string) {
+export function competitionTone(status: string): PillTone {
   return status === 'active' ? 'success' : status === 'registration' ? 'brand' : 'neutral';
 }
 
-// 比賽卡：客隊在上、主隊在下，右側比分
+// 比賽卡（草野球式）：左側色條（進行中＝黃色），客隊在上、主隊在下，右側大比分
 export function GameCard({ game, footer }: { game: GameRow; footer?: React.ReactNode }) {
   const theme = useTheme();
   const { t, locale } = useI18n();
@@ -39,12 +39,12 @@ export function GameCard({ game, footer }: { game: GameRow; footer?: React.React
 
   const line = (name: string, score: number, win: boolean) => (
     <View style={styles.team}>
-      <TeamBadge name={name} size={30} />
-      <ThemedText type="headline" style={{ flex: 1, opacity: played && !win ? 0.6 : 1 }} numberOfLines={1}>
+      <TeamBadge name={name} size={28} />
+      <ThemedText type="headline" style={{ flex: 1 }} themeColor={played && !win ? 'textSecondary' : 'text'} numberOfLines={1}>
         {name}
       </ThemedText>
       {played ? (
-        <ThemedText type="subtitle" style={{ fontVariant: ['tabular-nums'], opacity: win ? 1 : 0.6 }}>
+        <ThemedText type="subtitle" style={{ fontVariant: ['tabular-nums'] }} themeColor={win || game.status === 'live' ? 'text' : 'textSecondary'}>
           {score}
         </ThemedText>
       ) : null}
@@ -56,8 +56,12 @@ export function GameCard({ game, footer }: { game: GameRow; footer?: React.React
       onPress={() => router.push(`/game/${game.id}`)}
       style={({ pressed }) => [
         styles.card,
-        shadow(theme.shadow),
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.85 : 1 },
+        {
+          backgroundColor: theme.backgroundElement,
+          borderColor: theme.border,
+          borderLeftColor: game.status === 'live' ? theme.lamp : theme.border,
+          opacity: pressed ? 0.85 : 1,
+        },
       ]}>
       <View style={styles.meta}>
         <Pill label={t(`gameStatus.${game.status}`)} tone={statusTone(game.status)} dot={game.status === 'live'} />
@@ -73,7 +77,7 @@ export function GameCard({ game, footer }: { game: GameRow; footer?: React.React
 }
 
 const styles = StyleSheet.create({
-  card: { padding: Spacing.three, borderRadius: Radius.lg, gap: 10, borderWidth: StyleSheet.hairlineWidth },
+  card: { paddingVertical: 12, paddingLeft: 12, paddingRight: Spacing.three, borderRadius: Radius.md, gap: 8, borderWidth: Line, borderLeftWidth: 7 },
   meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   team: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

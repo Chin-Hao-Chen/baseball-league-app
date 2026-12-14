@@ -7,42 +7,47 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// 配色：深藍為主色、棒球縫線紅為重點色。所有畫面只用這裡的顏色，深色模式自動切換。
+// 配色（參考草野球）：淺灰底、白卡片、黑色為主色、黃色為重點色（進行中、目前分頁），紅色只用在警示。
+// 所有畫面只用這裡的顏色，深色模式自動切換。
 export const Colors = {
   light: {
-    text: '#0B1220',
-    textSecondary: '#5B6475',
-    textOnBrand: '#FFFFFF',
-    background: '#F4F6FB',
+    text: '#111111',
+    textSecondary: '#666666',
+    textOnBrand: '#F2F2F2',
+    background: '#F2F2F2',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E9EDF5',
-    border: '#E3E7EF',
-    brand: '#0F3D91',
-    brandSoft: '#E6EDFB',
-    accent: '#E23D4B',
-    accentSoft: '#FDECEE',
-    success: '#16A34A',
-    successSoft: '#E7F6EC',
-    warning: '#D97706',
-    warningSoft: '#FDF3E2',
-    shadow: '#0B1220',
+    backgroundSelected: '#E8E8E8',
+    border: '#D9D9D9',
+    brand: '#111111',
+    brandSoft: '#E8E8E8',
+    lamp: '#F2B134',
+    lampSoft: '#FCEFD3',
+    accent: '#C0392B',
+    accentSoft: '#F8E3E0',
+    success: '#2F6B4F',
+    successSoft: '#E2EFE8',
+    warning: '#B7791F',
+    warningSoft: '#FCEFD3',
+    shadow: '#000000',
   },
   dark: {
-    text: '#F2F4F9',
-    textSecondary: '#9AA4B8',
-    textOnBrand: '#FFFFFF',
-    background: '#080C16',
-    backgroundElement: '#121929',
-    backgroundSelected: '#1C2538',
-    border: '#212B40',
-    brand: '#3D7BF5',
-    brandSoft: '#16264A',
-    accent: '#FF5A67',
-    accentSoft: '#3A1A20',
-    success: '#34D399',
-    successSoft: '#0F2E22',
-    warning: '#FBBF24',
-    warningSoft: '#33270C',
+    text: '#F0F0F0',
+    textSecondary: '#9A9A9A',
+    textOnBrand: '#0A0A0A',
+    background: '#0A0A0A',
+    backgroundElement: '#171717',
+    backgroundSelected: '#242424',
+    border: '#2E2E2E',
+    brand: '#F0F0F0',
+    brandSoft: '#242424',
+    lamp: '#F2B134',
+    lampSoft: '#3A2D10',
+    accent: '#EF7B6D',
+    accentSoft: '#3A1D19',
+    success: '#6FC297',
+    successSoft: '#13291E',
+    warning: '#F2B134',
+    warningSoft: '#3A2D10',
     shadow: '#000000',
   },
 } as const;
@@ -74,7 +79,10 @@ export const Fonts = Platform.select({
   },
 });
 
-export const Radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
+export const Radius = { sm: 10, md: 12, lg: 14, pill: 999 } as const;
+
+// 草野球的細框線寬
+export const Line = 1.5;
 
 export const Spacing = {
   half: 2,
