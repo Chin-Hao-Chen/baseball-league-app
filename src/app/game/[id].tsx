@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { statusTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { LinkRow } from '@/components/rows';
-import { Card, ErrorText, Screen } from '@/components/ui';
+import { Card, ErrorText, Icon, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
+import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { formatDateTime, gameStatusLabel, must, useLoad } from '@/lib/use-load';
+import { formatDateTime, must, useLoad } from '@/lib/use-load';
 
 type Game = {
   id: string;
@@ -22,6 +23,7 @@ type Game = {
 // 比賽頁：逐局記錄與即時比分會在第 4 步加入
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, locale } = useI18n();
   const { data: g, error } = useLoad(
     () =>
       must<Game>(
@@ -37,35 +39,56 @@ export default function GameScreen() {
   );
 
   const played = g && (g.status === 'final' || g.status === 'live');
+  const white = { color: '#fff' };
+  const dim = { color: 'rgba(255,255,255,0.7)' };
+
+  const side = (name: string, label: string) => (
+    <View style={styles.side}>
+      <TeamBadge name={name} size={60} />
+      <ThemedText type="smallBold" style={[white, { textAlign: 'center' }]} numberOfLines={2}>
+        {name}
+      </ThemedText>
+      <ThemedText type="small" style={dim}>
+        {label}
+      </ThemedText>
+    </View>
+  );
 
   return (
-    <Screen title="比賽">
+    <Screen>
       <ErrorText message={error} />
       {g ? (
         <>
-          <Card>
-            <View style={styles.score}>
-              <View style={styles.side}>
-                <ThemedText type="small" themeColor="textSecondary">客隊</ThemedText>
-                <ThemedText type="smallBold">{g.away?.name}</ThemedText>
-              </View>
-              <ThemedText type="subtitle">{played ? `${g.away_score} : ${g.home_score}` : 'vs'}</ThemedText>
-              <View style={[styles.side, { alignItems: 'flex-end' }]}>
-                <ThemedText type="small" themeColor="textSecondary">主隊</ThemedText>
-                <ThemedText type="smallBold">{g.home?.name}</ThemedText>
+          <Card tone="brand" style={{ paddingVertical: 24 }}>
+            <View style={{ alignItems: 'center' }}>
+              <View style={styles.pillOnBrand}>
+                <Pill label={t(`gameStatus.${g.status}`)} tone={statusTone(g.status)} dot={g.status === 'live'} />
               </View>
             </View>
-            <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
-              {gameStatusLabel[g.status]} · {formatDateTime(g.scheduled_at)}
-            </ThemedText>
+            <View style={styles.score}>
+              {side(g.away?.name ?? '?', t('common.away'))}
+              <ThemedText type="score" style={white}>
+                {played ? `${g.away_score}–${g.home_score}` : t('common.vs')}
+              </ThemedText>
+              {side(g.home?.name ?? '?', t('common.home'))}
+            </View>
+            <View style={styles.when}>
+              <Icon name="time-outline" size={16} color="rgba(255,255,255,0.7)" />
+              <ThemedText type="small" style={dim}>
+                {formatDateTime(g.scheduled_at, locale)}
+              </ThemedText>
+            </View>
           </Card>
           {g.venue ? (
-            <Card>
-              <ThemedText type="smallBold">{g.venue.name}</ThemedText>
-              {g.venue.address ? <ThemedText type="small" themeColor="textSecondary">{g.venue.address}</ThemedText> : null}
-            </Card>
+            <Section title={t('game.venue')}>
+              <ListItem leading={<IconTile name="location" tone="accent" />} title={g.venue.name} subtitle={g.venue.address ?? undefined} />
+            </Section>
           ) : null}
-          {g.competition ? <LinkRow href={`/competition/${g.competition.id}`} title={g.competition.name} subtitle="查看聯賽排名與賽程" /> : null}
+          {g.competition ? (
+            <Section title={t('game.seeCompetition')}>
+              <ListItem href={`/competition/${g.competition.id}`} leading={<IconTile name="trophy" />} title={g.competition.name} />
+            </Section>
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -73,6 +96,8 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
-  score: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  side: { flex: 1 },
+  score: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 },
+  side: { flex: 1, alignItems: 'center', gap: 6 },
+  when: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 6 },
+  pillOnBrand: { backgroundColor: '#fff', borderRadius: 999 },
 });

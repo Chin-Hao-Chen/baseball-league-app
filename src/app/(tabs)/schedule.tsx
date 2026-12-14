@@ -2,25 +2,24 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { Chips, GameLine, gameSelect, type GameRow } from '@/components/rows';
-import { Button, Card, ErrorText, Screen } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorText, Icon, Screen, Segmented } from '@/components/ui';
+import { useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { friendlyError, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
 
-type Attendance = { game_id: string; player_id: string; status: 'yes' | 'no' | 'maybe' };
-type Data = { games: GameRow[]; mine: Map<string, Attendance['status']>; counts: Map<string, number> };
-
-const attendanceOptions = [
-  { value: 'yes' as const, label: '會到' },
-  { value: 'maybe' as const, label: '未定' },
-  { value: 'no' as const, label: '不會到' },
-];
+type Status = 'yes' | 'no' | 'maybe';
+type Attendance = { game_id: string; player_id: string; status: Status };
+type Data = { games: GameRow[]; mine: Map<string, Status>; counts: Map<string, number> };
 
 // 我的賽程：所屬球隊的未來比賽與簽到
 export default function ScheduleScreen() {
   const { session, roles } = useAuth();
+  const { t } = useI18n();
+  const theme = useTheme();
   const playerId = roles.player?.id;
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -51,37 +50,49 @@ export default function ScheduleScreen() {
     return { games, mine, counts };
   }, [playerId]);
 
-  async function checkIn(gameId: string, status: Attendance['status']) {
+  async function checkIn(gameId: string, status: Status) {
     const { error } = await supabase
       .from('game_attendance')
       .upsert({ game_id: gameId, player_id: playerId!, status, updated_at: new Date().toISOString() });
-    setActionError(error ? friendlyError(error.message) : null);
+    setActionError(error ? error.message : null);
     reload();
   }
 
+  const options: { value: Status; label: string; color: string }[] = [
+    { value: 'yes', label: t('attendance.yes'), color: theme.success },
+    { value: 'maybe', label: t('attendance.maybe'), color: theme.warning },
+    { value: 'no', label: t('attendance.no'), color: theme.accent },
+  ];
+
   return (
-    <Screen title="我的賽程">
+    <Screen tab title={t('schedule.title')} subtitle={t('schedule.subtitle')}>
       {!session ? (
         <Card>
-          <ThemedText>登入後就能看到你球隊的賽程並簽到。</ThemedText>
-          <Button label="登入" onPress={() => router.push('/sign-in')} />
+          <EmptyState icon="calendar-outline" text={t('schedule.signedOut')} />
+          <Button icon="log-in-outline" label={t('common.signIn')} onPress={() => router.push('/sign-in')} />
         </Card>
       ) : !playerId ? (
-        <Card>
-          <ThemedText>你的帳號還沒有連結球員檔案。請向俱樂部索取認領碼，到「個人」頁輸入。</ThemedText>
-        </Card>
+        <EmptyState icon="link-outline" text={t('schedule.noPlayer')} />
       ) : (
         <>
           <ErrorText message={error ?? actionError} />
-          {data?.games.length === 0 && <ThemedText themeColor="textSecondary">目前沒有即將到來的比賽。</ThemedText>}
+          {data?.games.length === 0 && <EmptyState icon="calendar-outline" text={t('schedule.empty')} />}
           {data?.games.map((g) => (
-            <View key={g.id} style={{ gap: 6 }}>
-              <GameLine game={g} />
-              <Chips options={attendanceOptions} value={data.mine.get(g.id) ?? null} onChange={(s) => checkIn(g.id, s)} />
-              <ThemedText type="small" themeColor="textSecondary">
-                {data.counts.get(g.id) ?? 0} 位隊友會到
-              </ThemedText>
-            </View>
+            <GameCard
+              key={g.id}
+              game={g}
+              footer={
+                <View style={{ gap: 10, marginTop: 4 }}>
+                  <Segmented options={options} value={data.mine.get(g.id) ?? null} onChange={(s) => checkIn(g.id, s)} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Icon name="people" size={16} color={theme.success} />
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('attendance.going', { n: data.counts.get(g.id) ?? 0 })}
+                    </ThemedText>
+                  </View>
+                </View>
+              }
+            />
           ))}
         </>
       )}

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 
+import { competitionTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { LinkRow, SectionTitle } from '@/components/rows';
-import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { AddPanel, Button, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
+import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { competitionStatusLabel, friendlyError, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
 
 type LeagueData = {
   id: string;
@@ -21,6 +21,7 @@ type LeagueData = {
 // 聯盟管理：聯賽、邀請俱樂部、球場
 export default function ManageLeagueScreen() {
   const { roles } = useAuth();
+  const { t } = useI18n();
   const leagueId = roles.league?.id;
   const { data, error, reload } = useLoad(
     () =>
@@ -38,8 +39,8 @@ export default function ManageLeagueScreen() {
 
   if (!leagueId) {
     return (
-      <Screen title="聯盟管理">
-        <ThemedText>你還沒有建立聯盟。</ThemedText>
+      <Screen title={t('manage.myLeague')}>
+        <EmptyState icon="trophy-outline" text={t('manage.noLeague')} />
       </Screen>
     );
   }
@@ -49,103 +50,122 @@ export default function ManageLeagueScreen() {
   const excluded = new Set([...members.map((m) => m.club!.id), ...pending.map((p) => p.club?.id)]);
 
   return (
-    <Screen title={data?.name ?? '聯盟管理'}>
+    <Screen title={data?.name ?? ''} subtitle={t('manage.myLeague')}>
       <ErrorText message={error} />
 
-      <SectionTitle>聯賽</SectionTitle>
-      {data?.competitions.map((c) => (
-        <LinkRow
-          key={c.id}
-          href={`/manage/competition/${c.id}`}
-          title={c.name}
-          subtitle={[c.level, c.season, competitionStatusLabel[c.status]].filter(Boolean).join(' · ')}
-        />
-      ))}
-      <CreateCompetition leagueId={leagueId} onDone={reload} />
-
-      <SectionTitle>俱樂部（{members.length}）</SectionTitle>
-      {members.map((m) => (
-        <Card key={m.club!.id}>
-          <ThemedText type="smallBold">{m.club!.name}</ThemedText>
-        </Card>
-      ))}
-      {pending.map((p) => (
-        <Card key={p.id}>
-          <ThemedText type="smallBold">{p.club?.name}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">邀請已送出，等待俱樂部回覆</ThemedText>
-          <Button
-            label="撤回邀請"
-            variant="secondary"
-            onPress={async () => {
-              await supabase.from('league_invitations').update({ status: 'revoked' }).eq('id', p.id);
-              reload();
-            }}
+      <Section title={t('manageLeague.competitions')}>
+        {data?.competitions.map((c) => (
+          <ListItem
+            key={c.id}
+            href={`/manage/competition/${c.id}`}
+            leading={<IconTile name="trophy" />}
+            title={c.name}
+            subtitle={[c.level, c.season].filter(Boolean).join(' · ')}
+            trailing={<Pill label={t(`competitionStatus.${c.status}`)} tone={competitionTone(c.status)} />}
           />
-        </Card>
-      ))}
-      <InviteClub leagueId={leagueId} excluded={excluded} onDone={reload} />
+        ))}
+        <CreateCompetition leagueId={leagueId} onDone={reload} />
+      </Section>
 
-      <SectionTitle>球場</SectionTitle>
-      {data?.venues.map((v) => (
-        <ThemedText key={v.id}>
-          {v.name}
-          {v.address ? `（${v.address}）` : ''}
-        </ThemedText>
-      ))}
-      <CreateVenue leagueId={leagueId} onDone={reload} />
+      <Section title={`${t('manageLeague.clubs')} · ${members.length}`}>
+        {members.map((m) => (
+          <ListItem key={m.club!.id} leading={<TeamBadge name={m.club!.name} />} title={m.club!.name} />
+        ))}
+        {pending.map((p) => (
+          <ListItem
+            key={p.id}
+            leading={<TeamBadge name={p.club?.name ?? '?'} />}
+            title={p.club?.name ?? ''}
+            subtitle={t('manageLeague.invitePending')}
+            trailing={
+              <Button
+                compact
+                label={t('manageLeague.revoke')}
+                variant="danger"
+                onPress={async () => {
+                  await supabase.from('league_invitations').update({ status: 'revoked' }).eq('id', p.id);
+                  reload();
+                }}
+              />
+            }
+          />
+        ))}
+        <InviteClub leagueId={leagueId} excluded={excluded} onDone={reload} />
+      </Section>
+
+      <Section title={t('manageLeague.venues')}>
+        {data?.venues.map((v) => (
+          <ListItem key={v.id} leading={<IconTile name="location" tone="accent" />} title={v.name} subtitle={v.address ?? undefined} />
+        ))}
+        <CreateVenue leagueId={leagueId} onDone={reload} />
+      </Section>
     </Screen>
   );
 }
 
 function CreateCompetition({ leagueId, onDone }: { leagueId: string; onDone: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [level, setLevel] = useState('');
   const [season, setSeason] = useState(String(new Date().getFullYear() + 1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit() {
+  async function submit(close: () => void) {
     setBusy(true);
     const { error } = await supabase
       .from('competitions')
       .insert({ league_id: leagueId, name: name.trim(), level: level.trim() || null, season: season.trim(), status: 'registration' });
     setBusy(false);
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setName('');
       setLevel('');
+      close();
       onDone();
     }
   }
 
   return (
-    <Card>
-      <ThemedText type="smallBold">新增聯賽</ThemedText>
-      <Field label="名稱" value={name} onChangeText={setName} placeholder="例：2027 甲級聯賽" />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Field label="層級" value={level} onChangeText={setLevel} placeholder="例：甲級" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="球季" value={season} onChangeText={setSeason} keyboardType="number-pad" />
-        </View>
-      </View>
-      <ThemedText type="small" themeColor="textSecondary">建立後就開放俱樂部報名。</ThemedText>
-      <ErrorText message={error} />
-      <Button label="新增聯賽" onPress={submit} busy={busy} disabled={name.trim().length < 2 || !season.trim()} />
-    </Card>
+    <AddPanel label={t('manageLeague.newCompetition')}>
+      {(close) => (
+        <>
+          <Field label={t('manage.name')} value={name} onChangeText={setName} placeholder={t('manageLeague.namePlaceholder')} />
+          <Row>
+            <Grow>
+              <Field label={t('manageLeague.level')} value={level} onChangeText={setLevel} placeholder={t('manageLeague.levelPlaceholder')} />
+            </Grow>
+            <Grow>
+              <Field label={t('manageLeague.season')} value={season} onChangeText={setSeason} keyboardType="number-pad" />
+            </Grow>
+          </Row>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('manageLeague.openHint')}
+          </ThemedText>
+          <ErrorText message={error} />
+          <Button
+            icon="add"
+            label={t('manageLeague.newCompetition')}
+            onPress={() => submit(close)}
+            busy={busy}
+            disabled={name.trim().length < 2 || !season.trim()}
+          />
+        </>
+      )}
+    </AddPanel>
   );
 }
 
 function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded: Set<string | undefined>; onDone: () => void }) {
   const { session } = useAuth();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ id: string; name: string; city: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function search() {
     const { data, error } = await supabase.from('clubs').select('id, name, city').ilike('name', `%${query.trim()}%`).limit(20);
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     setResults((data ?? []).filter((c) => !excluded.has(c.id)));
   }
 
@@ -153,7 +173,7 @@ function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded
     const { error } = await supabase
       .from('league_invitations')
       .insert({ league_id: leagueId, club_id: clubId, invited_by: session!.user.id });
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setResults((r) => r.filter((c) => c.id !== clubId));
       onDone();
@@ -161,46 +181,54 @@ function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded
   }
 
   return (
-    <Card>
-      <ThemedText type="smallBold">邀請俱樂部</ThemedText>
-      <Field label="俱樂部名稱" value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" />
-      <Button label="搜尋" variant="secondary" onPress={search} disabled={query.trim().length < 2} />
-      <ErrorText message={error} />
-      {results.map((c) => (
-        <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <ThemedText style={{ flex: 1 }}>
-            {c.name}
-            {c.city ? ` · ${c.city}` : ''}
-          </ThemedText>
-          <Button label="邀請" onPress={() => invite(c.id)} />
-        </View>
-      ))}
-    </Card>
+    <AddPanel label={t('manageLeague.inviteClub')}>
+      {() => (
+        <>
+          <Field label={t('manageLeague.clubName')} value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" />
+          <Button icon="search" label={t('common.search')} variant="secondary" onPress={search} disabled={query.trim().length < 2} />
+          <ErrorText message={error} />
+          {results.map((c) => (
+            <ListItem
+              key={c.id}
+              leading={<TeamBadge name={c.name} size={34} />}
+              title={c.name}
+              subtitle={c.city ?? undefined}
+              trailing={<Button compact icon="send" label={t('manageLeague.invite')} onPress={() => invite(c.id)} />}
+            />
+          ))}
+        </>
+      )}
+    </AddPanel>
   );
 }
 
 function CreateVenue({ leagueId, onDone }: { leagueId: string; onDone: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  async function submit() {
+  async function submit(close: () => void) {
     const { error } = await supabase.from('venues').insert({ league_id: leagueId, name: name.trim(), address: address.trim() || null });
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setName('');
       setAddress('');
+      close();
       onDone();
     }
   }
 
   return (
-    <Card>
-      <ThemedText type="smallBold">新增球場</ThemedText>
-      <Field label="名稱" value={name} onChangeText={setName} />
-      <Field label="地址" value={address} onChangeText={setAddress} />
-      <ErrorText message={error} />
-      <Button label="新增球場" variant="secondary" onPress={submit} disabled={name.trim().length < 2} />
-    </Card>
+    <AddPanel label={t('manageLeague.newVenue')}>
+      {(close) => (
+        <>
+          <Field label={t('manage.name')} value={name} onChangeText={setName} />
+          <Field label={t('manageLeague.address')} value={address} onChangeText={setAddress} />
+          <ErrorText message={error} />
+          <Button icon="add" label={t('manageLeague.newVenue')} onPress={() => submit(close)} disabled={name.trim().length < 2} />
+        </>
+      )}
+    </AddPanel>
   );
 }

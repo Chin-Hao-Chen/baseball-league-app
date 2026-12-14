@@ -1,12 +1,28 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 
+import { competitionTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { Chips, LinkRow, SectionTitle } from '@/components/rows';
-import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import {
+  AddPanel,
+  Button,
+  Card,
+  EmptyState,
+  ErrorText,
+  Field,
+  Grow,
+  IconTile,
+  ListItem,
+  Pill,
+  Row,
+  Screen,
+  Section,
+  Segmented,
+  TeamBadge,
+} from '@/components/ui';
+import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { friendlyError, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
 
 type Player = {
   id: string;
@@ -35,11 +51,12 @@ type ClubData = {
   }[];
 };
 
-const entryLabel: Record<string, string> = { pending: '待審核', approved: '已核准', rejected: '已拒絕' };
+const entryTone = { pending: 'warning', approved: 'success', rejected: 'accent' } as const;
 
 // 俱樂部管理：聯盟邀請、球隊、球員、報名聯賽、轉會
 export default function ManageClubScreen() {
   const { roles } = useAuth();
+  const { t } = useI18n();
   const clubId = roles.club?.id ?? '';
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -52,7 +69,7 @@ export default function ManageClubScreen() {
         .single(),
     );
     const leagueIds = club.league_clubs.filter((l) => l.status === 'active' && l.league).map((l) => l.league!.id);
-    const teamIds = club.teams.map((t) => t.id);
+    const teamIds = club.teams.map((team) => team.id);
     const [players, openCompetitions, entries, transfers] = await Promise.all([
       must<Player[]>(
         supabase
@@ -82,14 +99,14 @@ export default function ManageClubScreen() {
 
   async function run(query: PromiseLike<{ error: { message: string } | null }>) {
     const { error } = await query;
-    setActionError(error ? friendlyError(error.message) : null);
+    setActionError(error ? error.message : null);
     reload();
   }
 
   if (!clubId) {
     return (
-      <Screen title="俱樂部管理">
-        <ThemedText>你還沒有建立俱樂部。</ThemedText>
+      <Screen title={t('manage.myClub')}>
+        <EmptyState icon="shield-outline" text={t('manage.noClub')} />
       </Screen>
     );
   }
@@ -99,71 +116,90 @@ export default function ManageClubScreen() {
   const leagues = club?.league_clubs.filter((l) => l.status === 'active' && l.league) ?? [];
   const unassigned = data?.players.filter((p) => p.team_rosters.length === 0) ?? [];
 
+  const decide = (approve: () => void, reject: () => void, approveLabel: string) => (
+    <Row>
+      <Grow>
+        <Button icon="checkmark" label={approveLabel} onPress={approve} />
+      </Grow>
+      <Grow>
+        <Button icon="close" label={t('common.decline')} variant="secondary" onPress={reject} />
+      </Grow>
+    </Row>
+  );
+
   return (
-    <Screen title={club?.name ?? '俱樂部管理'}>
+    <Screen title={club?.name ?? ''} subtitle={t('manage.myClub')}>
       <ErrorText message={error ?? actionError} />
 
-      {invitations.length > 0 && <SectionTitle>聯盟邀請</SectionTitle>}
-      {invitations.map((i) => (
-        <Card key={i.id}>
-          <ThemedText type="smallBold">{i.league?.name} 邀請你的俱樂部加入</ThemedText>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Button label="接受" onPress={() => run(supabase.rpc('respond_invitation', { p_invitation_id: i.id, p_accept: true }))} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label="拒絕"
-                variant="secondary"
-                onPress={() => run(supabase.rpc('respond_invitation', { p_invitation_id: i.id, p_accept: false }))}
-              />
-            </View>
-          </View>
-        </Card>
-      ))}
+      {invitations.length > 0 && (
+        <Section title={t('manageClub.invitations')}>
+          {invitations.map((i) => (
+            <Card key={i.id}>
+              <Row gap={12}>
+                <IconTile name="mail-unread" tone="accent" />
+                <Grow>
+                  <ThemedText type="headline">{t('manageClub.invitedBy', { league: i.league?.name ?? '' })}</ThemedText>
+                </Grow>
+              </Row>
+              {decide(
+                () => run(supabase.rpc('respond_invitation', { p_invitation_id: i.id, p_accept: true })),
+                () => run(supabase.rpc('respond_invitation', { p_invitation_id: i.id, p_accept: false })),
+                t('common.accept'),
+              )}
+            </Card>
+          ))}
+        </Section>
+      )}
 
-      {data && data.transfers.length > 0 && <SectionTitle>轉會申請</SectionTitle>}
-      {data?.transfers.map((t) => (
-        <Card key={t.id}>
-          <ThemedText type="smallBold">
-            {t.player?.first_name} {t.player?.last_name}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">申請從 {t.from_club?.name} 轉入</ThemedText>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Button label="核准" onPress={() => run(supabase.rpc('decide_transfer', { p_request_id: t.id, p_approve: true }))} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                label="拒絕"
-                variant="secondary"
-                onPress={() => run(supabase.rpc('decide_transfer', { p_request_id: t.id, p_approve: false }))}
-              />
-            </View>
-          </View>
-        </Card>
-      ))}
+      {data && data.transfers.length > 0 && (
+        <Section title={t('manageClub.transfers')}>
+          {data.transfers.map((tr) => (
+            <Card key={tr.id}>
+              <Row gap={12}>
+                <TeamBadge name={`${tr.player?.first_name} ${tr.player?.last_name}`} />
+                <Grow>
+                  <ThemedText type="headline">
+                    {tr.player?.first_name} {tr.player?.last_name}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('manageClub.transferFrom', { club: tr.from_club?.name ?? '' })}
+                  </ThemedText>
+                </Grow>
+              </Row>
+              {decide(
+                () => run(supabase.rpc('decide_transfer', { p_request_id: tr.id, p_approve: true })),
+                () => run(supabase.rpc('decide_transfer', { p_request_id: tr.id, p_approve: false })),
+                t('common.approve'),
+              )}
+            </Card>
+          ))}
+        </Section>
+      )}
 
-      <SectionTitle>所屬聯盟</SectionTitle>
-      {leagues.length === 0 && <ThemedText themeColor="textSecondary">還沒加入任何聯盟。聯盟管理員邀請後，邀請會出現在這頁上方。</ThemedText>}
-      {leagues.map((l) => (
-        <ThemedText key={l.league!.id}>{l.league!.name}</ThemedText>
-      ))}
+      <Section title={t('manageClub.leagues')}>
+        {data && leagues.length === 0 && <EmptyState icon="trophy-outline" text={t('manageClub.noLeagues')} />}
+        {leagues.map((l) => (
+          <ListItem key={l.league!.id} href={`/league/${l.league!.id}`} leading={<IconTile name="trophy" />} title={l.league!.name} />
+        ))}
+      </Section>
 
-      <SectionTitle>球隊</SectionTitle>
-      {club?.teams.map((t) => (
-        <LinkRow
-          key={t.id}
-          href={`/manage/team/${t.id}`}
-          title={t.name}
-          subtitle={`${data?.players.filter((p) => p.team_rosters.some((r) => r.team_id === t.id)).length ?? 0} 位球員`}
-        />
-      ))}
-      <CreateTeam clubId={clubId} onDone={reload} />
+      <Section title={t('manageClub.teams')}>
+        {club?.teams.map((team) => (
+          <ListItem
+            key={team.id}
+            href={`/manage/team/${team.id}`}
+            leading={<TeamBadge name={team.name} />}
+            title={team.name}
+            subtitle={t('manageClub.playersCount', {
+              n: data?.players.filter((p) => p.team_rosters.some((r) => r.team_id === team.id)).length ?? 0,
+            })}
+          />
+        ))}
+        <CreateTeam clubId={clubId} onDone={reload} />
+      </Section>
 
       {data && data.openCompetitions.length > 0 && (
-        <>
-          <SectionTitle>報名聯賽</SectionTitle>
+        <Section title={t('manageClub.enter')}>
           {data.openCompetitions.map((c) => (
             <EnterCompetition
               key={c.id}
@@ -173,26 +209,32 @@ export default function ManageClubScreen() {
               onEnter={(teamId) => run(supabase.from('competition_entries').insert({ competition_id: c.id, team_id: teamId }))}
             />
           ))}
-        </>
+        </Section>
       )}
 
-      <SectionTitle>球員（{data?.players.length ?? 0}，未分隊 {unassigned.length}）</SectionTitle>
-      {data?.players.map((p) => (
-        <Card key={p.id}>
-          <ThemedText type="smallBold">
-            {p.first_name} {p.last_name}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {[
-              p.team_rosters.length === 0 ? '未分隊' : `${p.team_rosters.length} 支球隊`,
-              p.user_id ? '已認領' : p.player_private?.claim_code ? `認領碼 ${p.player_private.claim_code}` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </ThemedText>
-        </Card>
-      ))}
-      <CreatePlayer clubId={clubId} onDone={reload} />
+      <Section title={t('manageClub.players')}>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('manageClub.summary', { n: data?.players.length ?? 0, u: unassigned.length })}
+        </ThemedText>
+        {data?.players.map((p) => (
+          <ListItem
+            key={p.id}
+            leading={<TeamBadge name={`${p.first_name} ${p.last_name}`} size={36} />}
+            title={`${p.first_name} ${p.last_name}`}
+            subtitle={
+              p.team_rosters.length === 0 ? t('manageClub.unassigned') : t('manageClub.teamsCount', { n: p.team_rosters.length })
+            }
+            trailing={
+              p.user_id ? (
+                <Pill label={t('manageClub.claimed')} tone="success" />
+              ) : p.player_private?.claim_code ? (
+                <Pill label={p.player_private.claim_code} tone="brand" />
+              ) : null
+            }
+          />
+        ))}
+        <CreatePlayer clubId={clubId} onDone={reload} />
+      </Section>
     </Screen>
   );
 }
@@ -208,23 +250,33 @@ function EnterCompetition({
   entries: { team_id: string; status: string }[];
   onEnter: (teamId: string) => void;
 }) {
+  const { t } = useI18n();
   const [team, setTeam] = useState<string | null>(null);
-  const available = teams.filter((t) => !entries.some((e) => e.team_id === t.id));
+  const available = teams.filter((x) => !entries.some((e) => e.team_id === x.id));
   return (
     <Card>
-      <ThemedText type="smallBold">{competition.name}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {[competition.level, competition.season].filter(Boolean).join(' · ')}
-      </ThemedText>
+      <Row gap={12}>
+        <IconTile name="trophy" />
+        <Grow>
+          <ThemedText type="headline">{competition.name}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {[competition.level, competition.season].filter(Boolean).join(' · ')}
+          </ThemedText>
+        </Grow>
+        <Pill label={t('competitionStatus.registration')} tone={competitionTone('registration')} />
+      </Row>
       {entries.map((e) => (
-        <ThemedText key={e.team_id} type="small">
-          {teams.find((t) => t.id === e.team_id)?.name}：{entryLabel[e.status]}
-        </ThemedText>
+        <Row key={e.team_id}>
+          <Grow>
+            <ThemedText type="small">{teams.find((x) => x.id === e.team_id)?.name}</ThemedText>
+          </Grow>
+          <Pill label={t(`entryStatus.${e.status}`)} tone={entryTone[e.status as keyof typeof entryTone] ?? 'neutral'} />
+        </Row>
       ))}
       {available.length > 0 ? (
         <>
-          <Chips options={available.map((t) => ({ value: t.id, label: t.name }))} value={team} onChange={setTeam} />
-          <Button label="報名" onPress={() => team && onEnter(team)} disabled={!team} />
+          <Segmented wrap options={available.map((x) => ({ value: x.id, label: x.name }))} value={team} onChange={setTeam} />
+          <Button icon="enter-outline" label={t('manageClub.enterButton')} onPress={() => team && onEnter(team)} disabled={!team} />
         </>
       ) : null}
     </Card>
@@ -232,27 +284,33 @@ function EnterCompetition({
 }
 
 function CreateTeam({ clubId, onDone }: { clubId: string; onDone: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  async function submit() {
+  async function submit(close: () => void) {
     const { error } = await supabase.from('teams').insert({ club_id: clubId, name: name.trim() });
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setName('');
+      close();
       onDone();
     }
   }
   return (
-    <Card>
-      <ThemedText type="smallBold">新增球隊</ThemedText>
-      <Field label="球隊名稱" value={name} onChangeText={setName} placeholder="例：一軍" />
-      <ErrorText message={error} />
-      <Button label="新增球隊" variant="secondary" onPress={submit} disabled={name.trim().length < 1} />
-    </Card>
+    <AddPanel label={t('manageClub.newTeam')}>
+      {(close) => (
+        <>
+          <Field label={t('manageClub.teamName')} value={name} onChangeText={setName} placeholder={t('manageClub.teamPlaceholder')} />
+          <ErrorText message={error} />
+          <Button icon="add" label={t('manageClub.newTeam')} onPress={() => submit(close)} disabled={name.trim().length < 1} />
+        </>
+      )}
+    </AddPanel>
   );
 }
 
 function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }) {
+  const { t } = useI18n();
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [birthYear, setBirthYear] = useState('');
@@ -264,10 +322,10 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
       .insert({ club_id: clubId, first_name: first.trim(), last_name: last.trim() })
       .select('id')
       .single();
-    if (error) return setError(friendlyError(error.message));
+    if (error) return setError(error.message);
     // 個資與認領碼另存一張表，只有俱樂部管理員和球員本人看得到
     const res = await supabase.from('player_private').insert({ player_id: data.id, birth_year: Number(birthYear) || null });
-    setError(res.error ? friendlyError(res.error.message) : null);
+    setError(res.error ? res.error.message : null);
     setFirst('');
     setLast('');
     setBirthYear('');
@@ -275,20 +333,30 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
   }
 
   return (
-    <Card>
-      <ThemedText type="smallBold">新增球員</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">新增後會產生認領碼，交給球員在「個人」頁輸入，就能連結他的帳號。</ThemedText>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Field label="名" value={first} onChangeText={setFirst} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="姓" value={last} onChangeText={setLast} />
-        </View>
-      </View>
-      <Field label="出生年（選填）" value={birthYear} onChangeText={setBirthYear} keyboardType="number-pad" />
-      <ErrorText message={error} />
-      <Button label="新增球員" variant="secondary" onPress={submit} disabled={!first.trim() || !last.trim()} />
-    </Card>
+    <AddPanel label={t('manageClub.newPlayer')}>
+      {() => (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('manageClub.newPlayerHint')}
+          </ThemedText>
+          <Row>
+            <Grow>
+              <Field label={t('manageClub.firstName')} value={first} onChangeText={setFirst} />
+            </Grow>
+            <Grow>
+              <Field label={t('manageClub.lastName')} value={last} onChangeText={setLast} />
+            </Grow>
+          </Row>
+          <Field
+            label={`${t('manageClub.birthYear')} (${t('common.optional')})`}
+            value={birthYear}
+            onChangeText={setBirthYear}
+            keyboardType="number-pad"
+          />
+          <ErrorText message={error} />
+          <Button icon="person-add" label={t('manageClub.newPlayer')} onPress={submit} disabled={!first.trim() || !last.trim()} />
+        </>
+      )}
+    </AddPanel>
   );
 }

@@ -4,7 +4,7 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code' | 'headline' | 'label' | 'score';
   themeColor?: ThemeColor;
 };
 
@@ -15,6 +15,24 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 const styles = StyleSheet.create({
+  headline: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: 700,
+  },
+  label: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: 700,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  score: {
+    fontSize: 44,
+    lineHeight: 50,
+    fontWeight: 800,
+    fontVariant: ['tabular-nums'],
+  },
   small: {
     fontSize: 14,
     lineHeight: 20,
@@ -31,14 +49,16 @@ const styles = StyleSheet.create({
     fontWeight: 500,
   },
   title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
+    fontSize: 34,
+    fontWeight: 800,
+    lineHeight: 40,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: 700,
+    letterSpacing: -0.3,
   },
   link: {
     lineHeight: 30,

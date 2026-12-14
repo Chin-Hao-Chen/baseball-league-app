@@ -2,11 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { Chips, GameLine, gameSelect, SectionTitle, type GameRow } from '@/components/rows';
-import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, ListItem, Row, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { competitionStatusLabel, formatDateTime, friendlyError, gameStatusLabel, must, parseDateTime, useLoad } from '@/lib/use-load';
+import { must, parseDateTime, useLoad } from '@/lib/use-load';
 
 type Entry = { status: string; team: { id: string; name: string; club: { name: string } | null } | null };
 type Data = {
@@ -15,9 +16,13 @@ type Data = {
   venues: { id: string; name: string }[];
 };
 
+const competitionStatuses = ['draft', 'registration', 'active', 'finished'];
+const gameStatuses = ['scheduled', 'live', 'final', 'postponed', 'cancelled'];
+
 // 聯盟管理員：聯賽狀態、審核報名、排賽程、輸入比分
 export default function ManageCompetitionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const { data, error, reload } = useLoad(async (): Promise<Data> => {
     const competition = await must<Data['competition']>(
       supabase
@@ -42,66 +47,69 @@ export default function ManageCompetitionScreen() {
 
   async function run(query: PromiseLike<{ error: { message: string } | null }>) {
     const { error } = await query;
-    setActionError(error ? friendlyError(error.message) : null);
+    setActionError(error ? error.message : null);
     reload();
   }
+
+  const setEntry = (teamId: string, status: string) =>
+    run(supabase.from('competition_entries').update({ status }).eq('competition_id', c!.id).eq('team_id', teamId));
 
   return (
     <Screen title={c?.name ?? ''}>
       <ErrorText message={error ?? actionError} />
       {c ? (
         <>
-          <SectionTitle>聯賽狀態</SectionTitle>
-          <Chips
-            options={Object.entries(competitionStatusLabel).map(([value, label]) => ({ value, label }))}
-            value={c.status}
-            onChange={(status) => run(supabase.from('competitions').update({ status }).eq('id', c.id))}
-          />
+          <Section title={t('manageCompetition.status')}>
+            <Segmented
+              wrap
+              options={competitionStatuses.map((value) => ({ value, label: t(`competitionStatus.${value}`) }))}
+              value={c.status}
+              onChange={(status) => run(supabase.from('competitions').update({ status }).eq('id', c.id))}
+            />
+          </Section>
 
-          <SectionTitle>待審核報名（{pending.length}）</SectionTitle>
-          {pending.map((e) => (
-            <Card key={e.team!.id}>
-              <ThemedText type="smallBold">{e.team!.name}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{e.team!.club?.name}</ThemedText>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label="核准"
-                    onPress={() =>
-                      run(supabase.from('competition_entries').update({ status: 'approved' }).eq('competition_id', c.id).eq('team_id', e.team!.id))
-                    }
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label="拒絕"
-                    variant="secondary"
-                    onPress={() =>
-                      run(supabase.from('competition_entries').update({ status: 'rejected' }).eq('competition_id', c.id).eq('team_id', e.team!.id))
-                    }
-                  />
-                </View>
-              </View>
-            </Card>
-          ))}
+          {pending.length > 0 ? (
+            <Section title={`${t('manageCompetition.pendingEntries')} · ${pending.length}`}>
+              {pending.map((e) => (
+                <Card key={e.team!.id}>
+                  <Row gap={12}>
+                    <TeamBadge name={e.team!.name} />
+                    <Grow>
+                      <ThemedText type="headline">{e.team!.name}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {e.team!.club?.name}
+                      </ThemedText>
+                    </Grow>
+                  </Row>
+                  <Row>
+                    <Grow>
+                      <Button icon="checkmark" label={t('common.approve')} onPress={() => setEntry(e.team!.id, 'approved')} />
+                    </Grow>
+                    <Grow>
+                      <Button icon="close" label={t('common.reject')} variant="secondary" onPress={() => setEntry(e.team!.id, 'rejected')} />
+                    </Grow>
+                  </Row>
+                </Card>
+              ))}
+            </Section>
+          ) : null}
 
-          <SectionTitle>參賽球隊（{approved.length}）</SectionTitle>
-          {approved.map((t) => (
-            <ThemedText key={t.id}>
-              {t.name}
-              {t.club ? ` · ${t.club.name}` : ''}
-            </ThemedText>
-          ))}
+          <Section title={`${t('manageCompetition.teams')} · ${approved.length}`}>
+            {approved.map((team) => (
+              <ListItem key={team.id} leading={<TeamBadge name={team.name} />} title={team.name} subtitle={team.club?.name} />
+            ))}
+          </Section>
 
-          <SectionTitle>賽程</SectionTitle>
-          {data.games.map((g) => (
-            <GameEditor key={g.id} game={g} onSaved={reload} />
-          ))}
-          {approved.length >= 2 ? (
-            <CreateGame competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} />
-          ) : (
-            <ThemedText themeColor="textSecondary">至少要有兩支核准的球隊才能排賽程。</ThemedText>
-          )}
+          <Section title={t('manageCompetition.schedule')}>
+            {data.games.map((g) => (
+              <GameEditor key={g.id} game={g} onSaved={reload} />
+            ))}
+            {approved.length >= 2 ? (
+              <CreateGame competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} />
+            ) : (
+              <EmptyState icon="calendar-outline" text={t('manageCompetition.needTwo')} />
+            )}
+          </Section>
         </>
       ) : null}
     </Screen>
@@ -119,17 +127,18 @@ function CreateGame({
   venues: { id: string; name: string }[];
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const [away, setAway] = useState<string | null>(null);
   const [home, setHome] = useState<string | null>(null);
   const [venue, setVenue] = useState<string | null>(null);
   const [when, setWhen] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const teamOptions = teams.map((t) => ({ value: t.id, label: t.name }));
+  const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }));
 
-  async function submit() {
+  async function submit(close: () => void) {
     const date = parseDateTime(when);
-    if (!date) return setError('時間格式請用 2027-04-12 14:00');
-    if (!home || !away || home === away) return setError('請選擇兩支不同的球隊');
+    if (!date) return setError('errors.dateFormat');
+    if (!home || !away || home === away) return setError('errors.twoTeams');
     const { error } = await supabase.from('games').insert({
       competition_id: competitionId,
       home_team_id: home,
@@ -137,35 +146,46 @@ function CreateGame({
       venue_id: venue,
       scheduled_at: date.toISOString(),
     });
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setWhen('');
+      close();
       onDone();
     }
   }
 
+  const label = (text: string) => (
+    <ThemedText type="label" themeColor="textSecondary">
+      {text}
+    </ThemedText>
+  );
+
   return (
-    <Card>
-      <ThemedText type="smallBold">新增比賽</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">客隊</ThemedText>
-      <Chips options={teamOptions} value={away} onChange={setAway} />
-      <ThemedText type="small" themeColor="textSecondary">主隊</ThemedText>
-      <Chips options={teamOptions} value={home} onChange={setHome} />
-      {venues.length > 0 ? (
+    <AddPanel label={t('manageCompetition.newGame')}>
+      {(close) => (
         <>
-          <ThemedText type="small" themeColor="textSecondary">球場</ThemedText>
-          <Chips options={venues.map((v) => ({ value: v.id, label: v.name }))} value={venue} onChange={setVenue} />
+          {label(t('common.away'))}
+          <Segmented wrap options={teamOptions} value={away} onChange={setAway} />
+          {label(t('common.home'))}
+          <Segmented wrap options={teamOptions} value={home} onChange={setHome} />
+          {venues.length > 0 ? (
+            <>
+              {label(t('game.venue'))}
+              <Segmented wrap options={venues.map((v) => ({ value: v.id, label: v.name }))} value={venue} onChange={setVenue} />
+            </>
+          ) : null}
+          <Field label={t('manageCompetition.start')} value={when} onChangeText={setWhen} placeholder="2027-04-12 14:00" />
+          <ErrorText message={error} />
+          <Button icon="add" label={t('manageCompetition.create')} onPress={() => submit(close)} />
         </>
-      ) : null}
-      <Field label="開賽時間" value={when} onChangeText={setWhen} placeholder="2027-04-12 14:00" />
-      <ErrorText message={error} />
-      <Button label="新增比賽" onPress={submit} />
-    </Card>
+      )}
+    </AddPanel>
   );
 }
 
 // 第 4 步會改成逐球記錄；在那之前，聯盟管理員可以直接輸入比分
 function GameEditor({ game, onSaved }: { game: GameRow; onSaved: () => void }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [away, setAway] = useState(String(game.away_score));
   const [home, setHome] = useState(String(game.home_score));
@@ -177,40 +197,52 @@ function GameEditor({ game, onSaved }: { game: GameRow; onSaved: () => void }) {
       .from('games')
       .update({ status, away_score: Number(away) || 0, home_score: Number(home) || 0 })
       .eq('id', game.id);
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     if (!error) {
       setOpen(false);
       onSaved();
     }
   }
 
-  if (!open) {
-    return (
-      <View style={{ gap: 4 }}>
-        <GameLine game={game} />
-        <Button label="更新比分與狀態" variant="secondary" onPress={() => setOpen(true)} />
-      </View>
-    );
-  }
-
   return (
-    <Card>
-      <ThemedText type="smallBold">
-        {game.away?.name} @ {game.home?.name}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">{formatDateTime(game.scheduled_at)}</ThemedText>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Field label={`${game.away?.name ?? '客隊'} 得分`} value={away} onChangeText={setAway} keyboardType="number-pad" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label={`${game.home?.name ?? '主隊'} 得分`} value={home} onChangeText={setHome} keyboardType="number-pad" />
-        </View>
-      </View>
-      <Chips options={Object.entries(gameStatusLabel).map(([value, label]) => ({ value, label }))} value={status} onChange={setStatus} />
-      <ErrorText message={error} />
-      <Button label="儲存" onPress={save} />
-      <Button label="取消" variant="secondary" onPress={() => setOpen(false)} />
-    </Card>
+    <GameCard
+      game={game}
+      footer={
+        open ? (
+          <View style={{ gap: 10 }}>
+            <Row>
+              <Grow>
+                <Field
+                  label={t('manageCompetition.runs', { team: game.away?.name ?? t('common.away') })}
+                  value={away}
+                  onChangeText={setAway}
+                  keyboardType="number-pad"
+                />
+              </Grow>
+              <Grow>
+                <Field
+                  label={t('manageCompetition.runs', { team: game.home?.name ?? t('common.home') })}
+                  value={home}
+                  onChangeText={setHome}
+                  keyboardType="number-pad"
+                />
+              </Grow>
+            </Row>
+            <Segmented wrap options={gameStatuses.map((value) => ({ value, label: t(`gameStatus.${value}`) }))} value={status} onChange={setStatus} />
+            <ErrorText message={error} />
+            <Row>
+              <Grow>
+                <Button label={t('common.cancel')} variant="secondary" onPress={() => setOpen(false)} />
+              </Grow>
+              <Grow>
+                <Button label={t('common.save')} onPress={save} />
+              </Grow>
+            </Row>
+          </View>
+        ) : (
+          <Button compact icon="create-outline" label={t('manageCompetition.editScore')} variant="secondary" onPress={() => setOpen(true)} />
+        )
+      }
+    />
   );
 }

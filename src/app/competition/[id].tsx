@@ -1,11 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { competitionTone, GameCard, gameSelect, type GameRow } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
-import { GameLine, gameSelect, SectionTitle, type GameRow } from '@/components/rows';
-import { Card, ErrorText, Screen } from '@/components/ui';
+import { Card, EmptyState, ErrorText, Pill, Screen, Segmented, TeamBadge } from '@/components/ui';
+import { useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { competitionStatusLabel, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
 
 type Competition = {
   id: string;
@@ -48,8 +51,13 @@ function standings(teams: { id: string; name: string }[], games: ScoredGame[]): 
   return [...table.values()].sort((a, b) => pct(b) - pct(a) || b.rs - b.ra - (a.rs - a.ra));
 }
 
+type Tab = 'standings' | 'schedule' | 'results';
+
 export default function CompetitionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
+  const theme = useTheme();
+  const [tab, setTab] = useState<Tab>('standings');
   const { data, error } = useLoad(
     async () => {
       const [competition, games] = await Promise.all([
@@ -61,11 +69,7 @@ export default function CompetitionScreen() {
             .single(),
         ),
         must<ScoredGame[]>(
-          supabase
-            .from('games')
-            .select(`${gameSelect}, home_team_id, away_team_id`)
-            .eq('competition_id', id)
-            .order('scheduled_at'),
+          supabase.from('games').select(`${gameSelect}, home_team_id, away_team_id`).eq('competition_id', id).order('scheduled_at'),
         ),
       ]);
       return { competition, games };
@@ -80,50 +84,90 @@ export default function CompetitionScreen() {
   const results = data?.games.filter((g) => g.status === 'final').reverse() ?? [];
 
   return (
-    <Screen title={c?.name ?? ''}>
+    <Screen title={c?.name ?? ''} subtitle={c ? [c.league?.name, c.level, c.season].filter(Boolean).join(' · ') : undefined}>
       <ErrorText message={error} />
-      {c ? (
-        <ThemedText themeColor="textSecondary">
-          {[c.league?.name, c.level, c.season, competitionStatusLabel[c.status]].filter(Boolean).join(' · ')}
-        </ThemedText>
-      ) : null}
+      {c ? <Pill label={t(`competitionStatus.${c.status}`)} tone={competitionTone(c.status)} /> : null}
+      <Segmented
+        options={[
+          { value: 'standings', label: t('competition.standings') },
+          { value: 'schedule', label: t('competition.schedule') },
+          { value: 'results', label: t('competition.results') },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-      <SectionTitle>排名</SectionTitle>
-      {table.length === 0 ? (
-        <ThemedText themeColor="textSecondary">還沒有核准參賽的球隊。</ThemedText>
-      ) : (
-        <Card>
-          <View style={styles.tr}>
-            <ThemedText type="smallBold" style={styles.team}>球隊</ThemedText>
-            {['勝', '敗', '和', '得失分'].map((h) => (
-              <ThemedText key={h} type="smallBold" style={styles.num}>{h}</ThemedText>
-            ))}
-          </View>
-          {table.map((s, i) => (
-            <View key={s.teamId} style={styles.tr}>
-              <ThemedText type="small" style={styles.team}>{`${i + 1}. ${s.name}`}</ThemedText>
-              <ThemedText type="small" style={styles.num}>{s.w}</ThemedText>
-              <ThemedText type="small" style={styles.num}>{s.l}</ThemedText>
-              <ThemedText type="small" style={styles.num}>{s.t}</ThemedText>
-              <ThemedText type="small" style={styles.num}>{s.rs - s.ra > 0 ? `+${s.rs - s.ra}` : s.rs - s.ra}</ThemedText>
+      {tab === 'standings' &&
+        (table.length === 0 ? (
+          <EmptyState icon="podium-outline" text={t('competition.noTeams')} />
+        ) : (
+          <Card style={{ paddingHorizontal: 0, paddingVertical: 8, gap: 0 }}>
+            <View style={[styles.tr, { borderBottomColor: theme.border }]}>
+              <ThemedText type="label" themeColor="textSecondary" style={styles.rank}>
+                #
+              </ThemedText>
+              <ThemedText type="label" themeColor="textSecondary" style={styles.team}>
+                {t('competition.team')}
+              </ThemedText>
+              {[t('competition.w'), t('competition.l'), t('competition.t'), t('competition.diff')].map((h, i) => (
+                <ThemedText key={i} type="label" themeColor="textSecondary" style={styles.num}>
+                  {h}
+                </ThemedText>
+              ))}
             </View>
-          ))}
-        </Card>
-      )}
+            {table.map((s, i) => {
+              const diff = s.rs - s.ra;
+              return (
+                <View key={s.teamId} style={[styles.tr, i < table.length - 1 && { borderBottomColor: theme.border }]}>
+                  <ThemedText type="smallBold" style={[styles.rank, i === 0 && { color: theme.brand }]}>
+                    {i + 1}
+                  </ThemedText>
+                  <View style={[styles.team, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+                    <TeamBadge name={s.name} size={28} />
+                    <ThemedText type="smallBold" numberOfLines={1} style={{ flex: 1 }}>
+                      {s.name}
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="smallBold" style={styles.num}>
+                    {s.w}
+                  </ThemedText>
+                  <ThemedText type="small" style={styles.num}>
+                    {s.l}
+                  </ThemedText>
+                  <ThemedText type="small" style={styles.num}>
+                    {s.t}
+                  </ThemedText>
+                  <ThemedText
+                    type="small"
+                    style={[styles.num, { color: diff > 0 ? theme.success : diff < 0 ? theme.accent : theme.textSecondary }]}>
+                    {diff > 0 ? `+${diff}` : diff}
+                  </ThemedText>
+                </View>
+              );
+            })}
+          </Card>
+        ))}
 
-      <SectionTitle>賽程</SectionTitle>
-      {upcoming.length === 0 && <ThemedText themeColor="textSecondary">沒有尚未進行的比賽。</ThemedText>}
-      {upcoming.map((g) => <GameLine key={g.id} game={g} />)}
+      {tab === 'schedule' &&
+        (upcoming.length === 0 ? (
+          <EmptyState icon="calendar-outline" text={t('competition.noUpcoming')} />
+        ) : (
+          upcoming.map((g) => <GameCard key={g.id} game={g} />)
+        ))}
 
-      <SectionTitle>賽果</SectionTitle>
-      {results.length === 0 && <ThemedText themeColor="textSecondary">還沒有完賽的比賽。</ThemedText>}
-      {results.map((g) => <GameLine key={g.id} game={g} />)}
+      {tab === 'results' &&
+        (results.length === 0 ? (
+          <EmptyState icon="baseball-outline" text={t('competition.noResults')} />
+        ) : (
+          results.map((g) => <GameCard key={g.id} game={g} />)
+        ))}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
+  tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent' },
+  rank: { width: 24 },
   team: { flex: 1 },
-  num: { width: 52, textAlign: 'right' },
+  num: { width: 38, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

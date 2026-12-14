@@ -1,13 +1,15 @@
 import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, IconTile, Screen } from '@/components/ui';
+import { useI18n } from '@/i18n';
 import { authRedirectUrl } from '@/lib/auth-link';
 import { supabase } from '@/lib/supabase';
 
 // 目前用 Supabase 內建寄信，寄出的是「登入連結」。
 // 之後接上自己的寄信服務（SMTP）並在信件範本加入 {{ .Token }}，就能改回輸入 6 位數驗證碼。
 export default function SignInScreen() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,29 +28,31 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen title="登入或註冊">
+    <Screen>
       {sent ? (
         <Card>
-          <ThemedText type="smallBold">登入信已寄出</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            請在這支手機上打開寄到 {email.trim()} 的信，點信裡的連結就會回到 App 並完成登入。
-          </ThemedText>
-          <Button label="重新寄送" variant="secondary" onPress={() => setSent(false)} />
+          <IconTile name="mail-open" tone="success" />
+          <ThemedText type="subtitle">{t('signIn.sentTitle')}</ThemedText>
+          <ThemedText themeColor="textSecondary">{t('signIn.sent', { email: email.trim() })}</ThemedText>
+          <Button label={t('signIn.resend')} variant="secondary" onPress={() => setSent(false)} />
         </Card>
       ) : (
-        <>
-          <ThemedText themeColor="textSecondary">輸入 Email，我們會寄一封登入信給你，不需要密碼。</ThemedText>
+        <Card>
+          <IconTile name="baseball" />
+          <ThemedText type="subtitle">{t('profile.signInOrUp')}</ThemedText>
+          <ThemedText themeColor="textSecondary">{t('signIn.intro')}</ThemedText>
           <Field
-            label="Email"
+            label={t('signIn.email')}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
+            placeholder="name@example.com"
           />
           <ErrorText message={error} />
-          <Button label="寄送登入信" onPress={sendLink} busy={busy} disabled={!email.includes('@')} />
-        </>
+          <Button icon="paper-plane" label={t('signIn.send')} onPress={sendLink} busy={busy} disabled={!email.includes('@')} />
+        </Card>
       )}
     </Screen>
   );

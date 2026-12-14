@@ -1,25 +1,39 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { useI18n } from '@/i18n';
+import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { friendlyError, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
+
+const languages = (Object.keys(languageNames) as Lang[]).map((value) => ({ value, label: languageNames[value] }));
 
 export default function ProfileScreen() {
   const { session, roles, refreshRoles, signOut } = useAuth();
+  const { t, lang, setLang } = useI18n();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const languagePicker = (
+    <Section title={t('profile.language')}>
+      <Segmented options={languages} value={lang} onChange={setLang} />
+    </Section>
+  );
+
   if (!session) {
     return (
-      <Screen title="個人">
+      <Screen tab title={t('profile.title')}>
         <Card>
-          <ThemedText>球迷不用登入也能看比賽。球員和管理員請先登入。</ThemedText>
-          <Button label="登入或註冊" onPress={() => router.push('/sign-in')} />
+          <IconTile name="person" />
+          <ThemedText themeColor="textSecondary">{t('profile.signedOut')}</ThemedText>
+          <Button icon="log-in-outline" label={t('profile.signInOrUp')} onPress={() => router.push('/sign-in')} />
         </Card>
+        {languagePicker}
       </Screen>
     );
   }
@@ -29,36 +43,44 @@ export default function ProfileScreen() {
     setError(null);
     const { error } = await supabase.rpc('claim_player', { p_code: code.trim() });
     setBusy(false);
-    if (error) setError(error.message === 'invalid code' ? '認領碼不正確或已被使用' : error.message);
+    if (error) setError(error.message);
     else await refreshRoles();
   }
 
+  const email = session.user.email ?? '';
   return (
-    <Screen title="個人">
-      <Card>
-        <ThemedText type="small" themeColor="textSecondary">登入帳號</ThemedText>
-        <ThemedText type="smallBold">{session.user.email}</ThemedText>
+    <Screen tab title={t('profile.title')}>
+      <Card tone="brand">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <TeamBadge name={roles.player ? `${roles.player.first_name} ${roles.player.last_name}` : email} size={52} />
+          <View style={{ flex: 1 }}>
+            <ThemedText type="headline" style={{ color: '#fff' }}>
+              {roles.player ? `${roles.player.first_name} ${roles.player.last_name}` : email}
+            </ThemedText>
+            <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.75)' }}>
+              {roles.player ? email : t('profile.account')}
+            </ThemedText>
+          </View>
+        </View>
       </Card>
       {roles.player ? (
-        <>
-          <Card>
-            <ThemedText type="small" themeColor="textSecondary">我的球員檔案</ThemedText>
-            <ThemedText type="smallBold">
-              {roles.player.first_name} {roles.player.last_name}
-            </ThemedText>
-          </Card>
-          <TransferRequest playerId={roles.player.id} fromClubId={roles.player.club_id} />
-        </>
+        <TransferRequest playerId={roles.player.id} fromClubId={roles.player.club_id} />
       ) : (
-        <Card>
-          <ThemedText type="smallBold">認領球員檔案</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">輸入俱樂部給你的認領碼，就能自己簽到和查看成績。</ThemedText>
-          <Field label="認領碼" value={code} onChangeText={setCode} autoCapitalize="none" />
-          <ErrorText message={error} />
-          <Button label="認領" onPress={claim} busy={busy} disabled={code.trim().length < 6} />
-        </Card>
+        <Section title={t('profile.claim')}>
+          <Card>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('profile.claimHint')}
+            </ThemedText>
+            <Field label={t('profile.claimCode')} value={code} onChangeText={setCode} autoCapitalize="none" />
+            <ErrorText message={error} />
+            <Button icon="link" label={t('profile.claimButton')} onPress={claim} busy={busy} disabled={code.trim().length < 6} />
+          </Card>
+        </Section>
       )}
-      <Button label="登出" variant="secondary" onPress={signOut} />
+      {languagePicker}
+      <View style={{ marginTop: 12 }}>
+        <Button icon="log-out-outline" label={t('profile.signOut')} variant="danger" onPress={signOut} />
+      </View>
     </Screen>
   );
 }
@@ -67,6 +89,7 @@ type Transfer = { id: string; status: string; to_club: { name: string } | null }
 
 // 球員申請轉到另一個俱樂部，由新俱樂部核准
 function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubId: string }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -91,37 +114,52 @@ function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubI
     const { error } = await supabase
       .from('club_transfer_requests')
       .insert({ player_id: playerId, from_club_id: fromClubId, to_club_id: toClubId });
-    setError(error ? friendlyError(error.message) : null);
+    setError(error ? error.message : null);
     setResults([]);
     reload();
   }
 
   const current = pending?.[0];
   return (
-    <Card>
-      <ThemedText type="smallBold">申請轉會</ThemedText>
-      {current ? (
-        <>
-          <ThemedText type="small" themeColor="textSecondary">已申請轉到 {current.to_club?.name}，等待對方核准。</ThemedText>
-          <Button
-            label="取消申請"
-            variant="secondary"
-            onPress={async () => {
-              await supabase.from('club_transfer_requests').update({ status: 'cancelled' }).eq('id', current.id);
-              reload();
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <Field label="要轉入的俱樂部" value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" />
-          <Button label="搜尋" variant="secondary" onPress={search} disabled={query.trim().length < 2} />
-          {results.map((c) => (
-            <Button key={c.id} label={`申請轉到 ${c.name}`} onPress={() => request(c.id)} />
-          ))}
-        </>
-      )}
-      <ErrorText message={error} />
-    </Card>
+    <Section title={t('profile.transfer')}>
+      <Card>
+        {current ? (
+          <>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('profile.transferPending', { club: current.to_club?.name ?? '' })}
+            </ThemedText>
+            <Button
+              label={t('profile.transferCancel')}
+              variant="secondary"
+              onPress={async () => {
+                await supabase.from('club_transfer_requests').update({ status: 'cancelled' }).eq('id', current.id);
+                reload();
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Field
+              label={t('profile.transferTo')}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={search}
+              returnKeyType="search"
+            />
+            <Button icon="search" label={t('common.search')} variant="secondary" onPress={search} disabled={query.trim().length < 2} />
+          </>
+        )}
+        <ErrorText message={error} />
+      </Card>
+      {results.map((c) => (
+        <ListItem
+          key={c.id}
+          leading={<TeamBadge name={c.name} />}
+          title={c.name}
+          subtitle={t('profile.transferRequest', { club: c.name })}
+          onPress={() => request(c.id)}
+        />
+      ))}
+    </Section>
   );
 }

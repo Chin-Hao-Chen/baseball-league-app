@@ -1,10 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { LinkRow, SectionTitle } from '@/components/rows';
-import { ErrorText, Screen } from '@/components/ui';
+import { Card, EmptyState, ErrorText, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
+import { competitionTone } from '@/components/game-card';
+import { useI18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
-import { competitionStatusLabel, must, useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
 
 type League = {
   id: string;
@@ -16,6 +18,7 @@ type League = {
 
 export default function LeagueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useI18n();
   const { data, error } = useLoad(
     () =>
       must<League>(
@@ -32,23 +35,45 @@ export default function LeagueScreen() {
   const competitions = [...(data?.competitions ?? [])].sort((a, b) => b.season.localeCompare(a.season));
 
   return (
-    <Screen title={data?.name ?? ''}>
+    <Screen
+      hero={
+        data ? (
+          <Card tone="brand">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <TeamBadge name={data.name} size={56} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText type="subtitle" style={{ color: '#fff' }}>
+                  {data.name}
+                </ThemedText>
+                <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                  {[data.country, t('explore.competitions', { n: competitions.length }), `${clubs.length} ${t('league.clubs')}`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </ThemedText>
+              </View>
+            </View>
+          </Card>
+        ) : null
+      }>
       <ErrorText message={error} />
-      {data?.country ? <ThemedText themeColor="textSecondary">{data.country}</ThemedText> : null}
-      <SectionTitle>聯賽</SectionTitle>
-      {competitions.length === 0 && <ThemedText themeColor="textSecondary">還沒有聯賽。</ThemedText>}
-      {competitions.map((c) => (
-        <LinkRow
-          key={c.id}
-          href={`/competition/${c.id}`}
-          title={c.name}
-          subtitle={[c.level, c.season, competitionStatusLabel[c.status]].filter(Boolean).join(' · ')}
-        />
-      ))}
-      <SectionTitle>俱樂部（{clubs.length}）</SectionTitle>
-      {clubs.map((c) => (
-        <ThemedText key={c.club!.id}>{c.club!.name}</ThemedText>
-      ))}
+      <Section title={t('league.competitions')}>
+        {data && competitions.length === 0 && <EmptyState icon="trophy-outline" text={t('league.noCompetitions')} />}
+        {competitions.map((c) => (
+          <ListItem
+            key={c.id}
+            href={`/competition/${c.id}`}
+            leading={<IconTile name="trophy" />}
+            title={c.name}
+            subtitle={[c.level, c.season].filter(Boolean).join(' · ')}
+            trailing={<Pill label={t(`competitionStatus.${c.status}`)} tone={competitionTone(c.status)} />}
+          />
+        ))}
+      </Section>
+      <Section title={t('league.clubs')}>
+        {clubs.map((c) => (
+          <ListItem key={c.club!.id} leading={<TeamBadge name={c.club!.name} />} title={c.club!.name} />
+        ))}
+      </Section>
     </Screen>
   );
 }
