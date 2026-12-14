@@ -7,6 +7,7 @@ import { Colors } from '@/constants/theme';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { I18nProvider, useI18n } from '@/i18n';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { usePushNotifications } from '@/lib/push';
 import { FollowsProvider } from '@/lib/follows';
 
 SplashScreen.preventAutoHideAsync();
@@ -28,6 +29,7 @@ function AppStack() {
   const { t } = useI18n();
   const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const { session, onboarded } = useAuth();
+  usePushNotifications(session?.user.id);
   const pathname = usePathname();
 
   // 第一次登入後顯示引導頁（選身分、連結球員檔案）
