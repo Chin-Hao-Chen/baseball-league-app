@@ -7,6 +7,9 @@ export const en = {
     optional: 'optional', loading: 'Loading…',
   },
   errors: {
+    wrongPassword: 'Wrong email or password.',
+    notConfirmed: 'This email isn’t confirmed yet. Use a sign-in link once, or turn off email confirmation in Supabase.',
+    weakPassword: 'The password needs at least 6 characters.',
     rateLimit: 'Too many emails were sent. Please wait a few minutes and try again.',
     alreadyLinked: 'Your account is already linked to a player.',
     permission: "You don't have permission to do this.",
@@ -74,6 +77,7 @@ export const en = {
     allIn: 'Every club player is already on this roster. Add new players on the club page first.',
   },
   profile: {
+    password: 'Password', passwordHint: 'Set a password so you can sign in without waiting for an email.', newPassword: 'New password', savePassword: 'Save password', passwordSaved: 'Password saved.',
     title: 'Profile', signedOut: 'Fans can follow games without an account. Players and admins, please sign in.',
     signInOrUp: 'Sign in or sign up', account: 'Signed in as', player: 'My player profile',
     claim: 'Link your player profile', claimHint: 'Enter the claim code from your club to check in and see your stats.',
@@ -92,6 +96,8 @@ export const en = {
     continue: 'Continue', skip: 'Skip for now',
   },
   signIn: {
+    usePassword: 'Sign in with a password', useLink: 'Email me a sign-in link instead', password: 'Password', passwordHint: 'At least 6 characters',
+    signInButton: 'Sign in', createAccount: 'Create account', passwordIntro: 'Enter your email and password. New here? Choose Create account.',
     openMail: 'Open mail app', differentEmail: 'Use a different email', resendIn: 'Send again in {s}s',
     tipSamePhone: 'Open the link on this phone.', tipSpam: 'Nothing after a minute? Check your spam folder.',
     title: 'Sign in', intro: "Enter your email and we'll send you a sign-in link. No password needed.",
@@ -112,6 +118,9 @@ export const fr: DeepStrings<Strings> = {
     optional: 'facultatif', loading: 'Chargement…',
   },
   errors: {
+    wrongPassword: 'E-mail ou mot de passe incorrect.',
+    notConfirmed: 'Cet e-mail n’est pas encore confirmé. Utilisez une fois un lien de connexion ou désactivez la confirmation dans Supabase.',
+    weakPassword: 'Le mot de passe doit contenir au moins 6 caractères.',
     rateLimit: 'Trop d’e-mails envoyés. Patientez quelques minutes puis réessayez.',
     alreadyLinked: 'Votre compte est déjà lié à un joueur.',
     permission: "Vous n'avez pas l'autorisation de faire cela.",
@@ -179,6 +188,7 @@ export const fr: DeepStrings<Strings> = {
     allIn: "Tous les joueurs du club sont déjà dans l'effectif. Ajoutez d'abord de nouveaux joueurs sur la page du club.",
   },
   profile: {
+    password: 'Mot de passe', passwordHint: 'Définissez un mot de passe pour vous connecter sans attendre d’e-mail.', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer', passwordSaved: 'Mot de passe enregistré.',
     title: 'Profil', signedOut: 'Les fans peuvent suivre les matchs sans compte. Joueurs et responsables, connectez-vous.',
     signInOrUp: 'Se connecter ou s’inscrire', account: 'Connecté en tant que', player: 'Mon profil de joueur',
     claim: 'Lier mon profil de joueur', claimHint: 'Saisissez le code de votre club pour confirmer votre présence et voir vos statistiques.',
@@ -197,6 +207,8 @@ export const fr: DeepStrings<Strings> = {
     continue: 'Continuer', skip: 'Plus tard',
   },
   signIn: {
+    usePassword: 'Se connecter avec un mot de passe', useLink: 'Recevoir plutôt un lien par e-mail', password: 'Mot de passe', passwordHint: 'Au moins 6 caractères',
+    signInButton: 'Se connecter', createAccount: 'Créer un compte', passwordIntro: 'Saisissez votre e-mail et votre mot de passe. Nouveau ? Choisissez Créer un compte.',
     openMail: 'Ouvrir la messagerie', differentEmail: 'Utiliser un autre e-mail', resendIn: 'Renvoyer dans {s} s',
     tipSamePhone: 'Ouvrez le lien sur ce téléphone.', tipSpam: 'Rien après une minute ? Vérifiez vos spams.',
     title: 'Connexion', intro: 'Saisissez votre e-mail, nous vous enverrons un lien de connexion. Aucun mot de passe.',
@@ -214,6 +226,9 @@ export const de: DeepStrings<Strings> = {
     optional: 'optional', loading: 'Wird geladen…',
   },
   errors: {
+    wrongPassword: 'E-Mail oder Passwort falsch.',
+    notConfirmed: 'Diese E-Mail ist noch nicht bestätigt. Melde dich einmal per Link an oder schalte die Bestätigung in Supabase aus.',
+    weakPassword: 'Das Passwort braucht mindestens 6 Zeichen.',
     rateLimit: 'Zu viele E-Mails gesendet. Bitte warte ein paar Minuten und versuche es erneut.',
     alreadyLinked: 'Dein Konto ist bereits mit einem Spieler verknüpft.',
     permission: 'Dazu fehlt dir die Berechtigung.',
@@ -281,6 +296,7 @@ export const de: DeepStrings<Strings> = {
     allIn: 'Alle Vereinsspieler sind bereits im Kader. Neue Spieler zuerst auf der Vereinsseite hinzufügen.',
   },
   profile: {
+    password: 'Passwort', passwordHint: 'Lege ein Passwort fest, um dich ohne E-Mail anzumelden.', newPassword: 'Neues Passwort', savePassword: 'Passwort speichern', passwordSaved: 'Passwort gespeichert.',
     title: 'Profil', signedOut: 'Fans können Spiele ohne Konto verfolgen. Spieler und Verantwortliche bitte anmelden.',
     signInOrUp: 'Anmelden oder registrieren', account: 'Angemeldet als', player: 'Mein Spielerprofil',
     claim: 'Spielerprofil verknüpfen', claimHint: 'Gib den Code deines Vereins ein, um dich für Spiele anzumelden und deine Statistiken zu sehen.',
@@ -299,6 +315,8 @@ export const de: DeepStrings<Strings> = {
     continue: 'Weiter', skip: 'Später',
   },
   signIn: {
+    usePassword: 'Mit Passwort anmelden', useLink: 'Stattdessen Anmeldelink per E-Mail', password: 'Passwort', passwordHint: 'Mindestens 6 Zeichen',
+    signInButton: 'Anmelden', createAccount: 'Konto erstellen', passwordIntro: 'Gib E-Mail und Passwort ein. Neu hier? Wähle Konto erstellen.',
     openMail: 'Mail-App öffnen', differentEmail: 'Andere E-Mail verwenden', resendIn: 'Erneut senden in {s} s',
     tipSamePhone: 'Öffne den Link auf diesem Handy.', tipSpam: 'Nach einer Minute nichts da? Schau im Spam-Ordner nach.',
     title: 'Anmelden', intro: 'Gib deine E-Mail ein, wir senden dir einen Anmeldelink. Kein Passwort nötig.',
@@ -316,6 +334,9 @@ export const ja: DeepStrings<Strings> = {
     optional: '任意', loading: '読み込み中…',
   },
   errors: {
+    wrongPassword: 'メールアドレスまたはパスワードが違います。',
+    notConfirmed: 'このメールアドレスはまだ確認されていません。一度リンクでログインするか、Supabase でメール確認をオフにしてください。',
+    weakPassword: 'パスワードは6文字以上にしてください。',
     rateLimit: 'メールの送信回数が上限に達しました。数分待ってからもう一度お試しください。',
     alreadyLinked: 'このアカウントはすでに選手と連携済みです。',
     permission: 'この操作を行う権限がありません。',
@@ -383,6 +404,7 @@ export const ja: DeepStrings<Strings> = {
     allIn: 'クラブの選手は全員このロースターにいます。新しい選手はクラブページで先に追加してください。',
   },
   profile: {
+    password: 'パスワード', passwordHint: 'パスワードを設定すると、メールを待たずにログインできます。', newPassword: '新しいパスワード', savePassword: 'パスワードを保存', passwordSaved: 'パスワードを保存しました。',
     title: 'プロフィール', signedOut: 'ファンはアカウントなしで試合を見られます。選手と管理者はログインしてください。',
     signInOrUp: 'ログイン / 新規登録', account: 'ログイン中のアカウント', player: '選手プロフィール',
     claim: '選手プロフィールと連携', claimHint: 'クラブから受け取ったコードを入力すると、出欠登録や成績の確認ができます。',
@@ -401,6 +423,8 @@ export const ja: DeepStrings<Strings> = {
     continue: '続ける', skip: 'あとで',
   },
   signIn: {
+    usePassword: 'パスワードでログイン', useLink: 'ログインリンクをメールで受け取る', password: 'パスワード', passwordHint: '6文字以上',
+    signInButton: 'ログイン', createAccount: 'アカウントを作成', passwordIntro: 'メールアドレスとパスワードを入力してください。初めての方は「アカウントを作成」を選んでください。',
     openMail: 'メールアプリを開く', differentEmail: '別のメールアドレスを使う', resendIn: '{s}秒後に再送できます',
     tipSamePhone: 'このスマートフォンでリンクを開いてください。', tipSpam: '1分たっても届かない場合は迷惑メールフォルダを確認してください。',
     title: 'ログイン', intro: 'メールアドレスを入力するとログインリンクが届きます。パスワードは不要です。',

@@ -35,7 +35,9 @@ export default function SignInScreen() {
   const theme = useTheme();
   const { session } = useAuth();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const [mode, setMode] = useState<'link' | 'password'>('link');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -69,6 +71,44 @@ export default function SignInScreen() {
     setSentTo(address);
     setWait(RESEND_SECONDS);
   }
+
+  // 測試用的 Email＋密碼登入。登入成功後上方的 useEffect 會自動關掉這個視窗
+  async function withPassword(kind: 'signIn' | 'signUp') {
+    const address = email.trim().toLowerCase();
+    setBusy(true);
+    setError(null);
+    await rememberReturnTo(returnTo);
+    const result =
+      kind === 'signIn'
+        ? await supabase.auth.signInWithPassword({ email: address, password })
+        : await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: authRedirectUrl } });
+    setBusy(false);
+    const err = result.error;
+    if (err) {
+      const msg = err.message.toLowerCase();
+      setError(
+        msg.includes('invalid login')
+          ? 'errors.wrongPassword'
+          : msg.includes('not confirmed')
+            ? 'errors.notConfirmed'
+            : msg.includes('password')
+              ? 'errors.weakPassword'
+              : err.status === 429 || msg.includes('rate limit')
+                ? 'errors.rateLimit'
+                : msg.includes('already registered')
+                  ? 'errors.duplicate'
+                  : err.message,
+      );
+      return;
+    }
+    // 需要先確認 Email 時，Supabase 不會回傳登入狀態，而是寄出確認信
+    if (kind === 'signUp' && !result.data.session) {
+      setSentTo(address);
+      setWait(RESEND_SECONDS);
+    }
+  }
+
+  const validEmail = /\S+@\S+\.\S+/.test(email);
 
   if (sentTo) {
     const tip = (icon: 'phone-portrait-outline' | 'mail-unread-outline', text: string) => (
@@ -115,28 +155,72 @@ export default function SignInScreen() {
     );
   }
 
+  const emailField = (
+    <Field
+      label={t('signIn.email')}
+      value={email}
+      onChangeText={setEmail}
+      autoCapitalize="none"
+      autoCorrect={false}
+      keyboardType="email-address"
+      autoComplete="email"
+      textContentType="emailAddress"
+      returnKeyType={mode === 'link' ? 'send' : 'next'}
+      onSubmitEditing={() => mode === 'link' && validEmail && send()}
+      placeholder="name@example.com"
+      autoFocus
+    />
+  );
+
   return (
     <Screen>
       <Card>
-        <IconTile name="baseball" />
+        <IconTile name={mode === 'link' ? 'baseball' : 'key'} />
         <ThemedText type="subtitle">{t('profile.signInOrUp')}</ThemedText>
-        <ThemedText themeColor="textSecondary">{t('signIn.intro')}</ThemedText>
-        <Field
-          label={t('signIn.email')}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          returnKeyType="send"
-          onSubmitEditing={() => /\S+@\S+\.\S+/.test(email) && send()}
-          placeholder="name@example.com"
-          autoFocus
-        />
+        <ThemedText themeColor="textSecondary">{mode === 'link' ? t('signIn.intro') : t('signIn.passwordIntro')}</ThemedText>
+        {emailField}
+        {mode === 'password' ? (
+          <Field
+            label={`${t('signIn.password')} (${t('signIn.passwordHint')})`}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={() => validEmail && password.length >= 6 && withPassword('signIn')}
+          />
+        ) : null}
         <ErrorText message={error} />
-        <Button icon="paper-plane" label={t('signIn.send')} onPress={send} busy={busy} disabled={!/\S+@\S+\.\S+/.test(email)} />
+        {mode === 'link' ? (
+          <Button icon="paper-plane" label={t('signIn.send')} onPress={send} busy={busy} disabled={!validEmail} />
+        ) : (
+          <>
+            <Button
+              icon="log-in-outline"
+              label={t('signIn.signInButton')}
+              onPress={() => withPassword('signIn')}
+              busy={busy}
+              disabled={!validEmail || password.length < 6}
+            />
+            <Button
+              icon="person-add-outline"
+              label={t('signIn.createAccount')}
+              variant="secondary"
+              onPress={() => withPassword('signUp')}
+              disabled={busy || !validEmail || password.length < 6}
+            />
+          </>
+        )}
+        <Button
+          label={mode === 'link' ? t('signIn.usePassword') : t('signIn.useLink')}
+          variant="ghost"
+          onPress={() => {
+            setMode(mode === 'link' ? 'password' : 'link');
+            setError(null);
+          }}
+        />
       </Card>
     </Screen>
   );

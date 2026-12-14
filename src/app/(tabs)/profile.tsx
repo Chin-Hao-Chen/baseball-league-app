@@ -55,6 +55,7 @@ export default function ProfileScreen() {
           <PlayerLink />
         </Section>
       )}
+      <SetPassword />
       {languagePicker}
       <View style={{ marginTop: 12 }}>
         <Button icon="log-out-outline" label={t('profile.signOut')} variant="danger" onPress={signOut} />
@@ -138,6 +139,54 @@ function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubI
           onPress={() => request(c.id)}
         />
       ))}
+    </Section>
+  );
+}
+
+// 設定密碼後就能用 Email＋密碼登入，不用等登入信
+function SetPassword() {
+  const { t } = useI18n();
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) setError(error.message.toLowerCase().includes('password') ? 'errors.weakPassword' : error.message);
+    else {
+      setPassword('');
+      setSaved(true);
+    }
+  }
+
+  return (
+    <Section title={t('profile.password')}>
+      <Card>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('profile.passwordHint')}
+        </ThemedText>
+        <Field
+          label={`${t('profile.newPassword')} (${t('signIn.passwordHint')})`}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+        />
+        <ErrorText message={error} />
+        {saved ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('profile.passwordSaved')}
+          </ThemedText>
+        ) : null}
+        <Button icon="key" label={t('profile.savePassword')} onPress={save} busy={busy} disabled={password.length < 6} variant="secondary" />
+      </Card>
     </Section>
   );
 }
