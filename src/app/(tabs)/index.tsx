@@ -64,6 +64,7 @@ export default function HomeScreen() {
             leading={<TeamBadge name={l.name} size={44} />}
             title={l.name}
             subtitle={[l.country, t('explore.competitions', { n: l.competitions.length })].filter(Boolean).join(' · ')}
+            trailingAction
             trailing={<FollowButton kind="league" id={l.id} />}
           />
         ))}

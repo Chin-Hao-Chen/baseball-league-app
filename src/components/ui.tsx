@@ -194,7 +194,9 @@ export function ListItem({
   onPress,
   leading,
   trailing,
+  trailingAction,
 }: {
+  trailingAction?: boolean;
   title: string;
   subtitle?: string;
   href?: Href;
@@ -204,7 +206,8 @@ export function ListItem({
 }) {
   const theme = useTheme();
   const press = onPress ?? (href ? () => router.push(href) : undefined);
-  // 右側的元件（例如追蹤星號）放在可點區塊外面，避免網頁版出現 <button> 包 <button>
+  // 右側如果本身可點（例如追蹤星號，trailingAction），放在可點區塊外面，避免網頁版出現 <button> 包 <button>；
+  // 其他右側內容（狀態標籤、勾選圓圈）留在可點區塊內，點到也算點整列
   return (
     <View style={[styles.listItem, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       <Pressable
@@ -223,9 +226,9 @@ export function ListItem({
             </ThemedText>
           ) : null}
         </View>
-        {!trailing && press ? <Icon name="chevron-forward" size={18} /> : null}
+        {trailingAction ? (!trailing && press ? <Icon name="chevron-forward" size={18} /> : null) : (trailing ?? (press ? <Icon name="chevron-forward" size={18} /> : null))}
       </Pressable>
-      {trailing}
+      {trailingAction ? trailing : null}
     </View>
   );
 }
