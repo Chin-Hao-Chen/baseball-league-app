@@ -1,7 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { DeleteButton } from '@/components/delete-button';
 import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, ListItem, Row, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
@@ -36,7 +37,10 @@ export default function ManageCompetitionScreen() {
       must<Data['games']>(
         supabase.from('games').select(`${gameSelect}, home_team_id, away_team_id`).eq('competition_id', id).order('scheduled_at'),
       ),
-      must<Data['venues']>(supabase.from('venues').select('id, name').eq('league_id', competition.league_id)),
+      // 球場屬於各俱樂部：列出這個聯盟所有俱樂部的球場
+      must<Data['venues']>(
+        supabase.from('venues').select('id, name, club:clubs!inner(league_clubs!inner(league_id, status))').eq('club.league_clubs.league_id', competition.league_id).eq('club.league_clubs.status', 'active').order('name'),
+      ),
     ]);
     return { competition, games, venues };
   }, [id]);
@@ -97,7 +101,14 @@ export default function ManageCompetitionScreen() {
 
           <Section title={`${t('manageCompetition.teams')} · ${approved.length}`}>
             {approved.map((team) => (
-              <ListItem key={team.id} leading={<TeamBadge name={team.name} />} title={team.name} subtitle={team.club?.name} />
+              <ListItem
+                key={team.id}
+                leading={<TeamBadge name={team.name} />}
+                title={team.name}
+                subtitle={team.club?.name}
+                trailingAction
+                trailing={<DeleteButton label={t('common.remove')} onDelete={() => supabase.from('competition_entries').delete().eq('competition_id', c.id).eq('team_id', team.id)} onDone={reload} />}
+              />
             ))}
           </Section>
 
@@ -111,6 +122,16 @@ export default function ManageCompetitionScreen() {
               <EmptyState icon="calendar-outline" text={t('manageCompetition.needTwo')} />
             )}
             {approved.length >= 2 ? <ScheduleImport competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} /> : null}
+          </Section>
+
+          <Section title={t('common.dangerZone')}>
+            <DeleteButton
+              compact={false}
+              label={`${t('common.delete')} · ${c.name}`}
+              warning={t('common.deleteCompetitionWarn')}
+              onDelete={() => supabase.from('competitions').delete().eq('id', c.id)}
+              onDone={() => router.back()}
+            />
           </Section>
         </>
       ) : null}
@@ -240,6 +261,7 @@ function GameEditor({ game, onSaved }: { game: GameRow; onSaved: () => void }) {
                 <Button label={t('common.save')} onPress={save} />
               </Grow>
             </Row>
+            <DeleteButton compact={false} onDelete={() => supabase.from('games').delete().eq('id', game.id)} onDone={onSaved} />
           </View>
         ) : (
           <Button compact icon="create-outline" label={t('manageCompetition.editScore')} variant="secondary" onPress={() => setOpen(true)} />

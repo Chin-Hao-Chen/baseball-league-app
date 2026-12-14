@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 
+import { router } from 'expo-router';
+
+import { ClubVenues } from '@/components/club-venues';
+import { DeleteButton } from '@/components/delete-button';
 import { competitionTone } from '@/components/game-card';
 import { RosterImport } from '@/components/imports';
 import { ThemedText } from '@/components/themed-text';
@@ -58,7 +62,7 @@ const entryTone = { pending: 'warning', approved: 'success', rejected: 'accent' 
 
 // 俱樂部管理：聯盟邀請、球隊、球員、報名聯賽、轉會
 export default function ManageClubScreen() {
-  const { roles } = useAuth();
+  const { roles, refreshRoles } = useAuth();
   const { t } = useI18n();
   const clubId = roles.club?.id ?? '';
   const [actionError, setActionError] = useState<string | null>(null);
@@ -190,7 +194,14 @@ export default function ManageClubScreen() {
       <Section title={t('manageClub.leagues')}>
         {data && leagues.length === 0 && <EmptyState icon="trophy-outline" text={t('manageClub.noLeagues')} />}
         {leagues.map((l) => (
-          <ListItem key={l.league!.id} href={`/league/${l.league!.id}`} leading={<IconTile name="trophy" />} title={l.league!.name} />
+          <ListItem
+            key={l.league!.id}
+            href={`/league/${l.league!.id}`}
+            leading={<IconTile name="trophy" />}
+            title={l.league!.name}
+            trailingAction
+            trailing={<DeleteButton label={t('common.leaveLeague')} onDelete={() => supabase.from('league_clubs').delete().eq('league_id', l.league!.id).eq('club_id', clubId)} onDone={reload} />}
+          />
         ))}
       </Section>
 
@@ -218,7 +229,13 @@ export default function ManageClubScreen() {
               leading={<IconTile name="baseball-outline" />}
               title={`${g.away?.name ?? ''} @ ${g.home?.name ?? ''}`}
               subtitle={new Date(g.scheduled_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-              trailing={g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : g.status === 'final' ? <Pill label="FINAL" tone="neutral" /> : null}
+              trailingAction
+              trailing={
+                <Row gap={6}>
+                  {g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : g.status === 'final' ? <Pill label="FINAL" tone="neutral" /> : null}
+                  <DeleteButton onDelete={() => supabase.from('games').delete().eq('id', g.id)} onDone={reload} />
+                </Row>
+              }
             />
           ))}
           <CreateFriendly clubId={clubId} teams={club.teams} onDone={reload} />
@@ -234,6 +251,8 @@ export default function ManageClubScreen() {
               teams={club?.teams ?? []}
               entries={data.entries.filter((e) => e.competition_id === c.id)}
               onEnter={(teamId) => run(supabase.from('competition_entries').insert({ competition_id: c.id, team_id: teamId }))}
+              onWithdraw={(teamId) => supabase.from('competition_entries').delete().eq('competition_id', c.id).eq('team_id', teamId)}
+              onChanged={reload}
             />
           ))}
         </Section>
@@ -255,18 +274,39 @@ export default function ManageClubScreen() {
             ]
               .filter(Boolean)
               .join(' · ')}
+            trailingAction
             trailing={
-              p.user_id ? (
-                <Pill label={t('manageClub.claimed')} tone="success" />
-              ) : p.player_private?.claim_code ? (
-                <Pill label={p.player_private.claim_code} tone="brand" />
-              ) : null
+              <Row gap={6}>
+                {p.user_id ? (
+                  <Pill label={t('manageClub.claimed')} tone="success" />
+                ) : p.player_private?.claim_code ? (
+                  <Pill label={p.player_private.claim_code} tone="brand" />
+                ) : null}
+                <DeleteButton onDelete={() => supabase.from('players').delete().eq('id', p.id)} onDone={reload} />
+              </Row>
             }
           />
         ))}
         <CreatePlayer clubId={clubId} onDone={reload} />
         {data ? <RosterImport clubId={clubId} teams={club?.teams ?? []} players={data.players} onDone={reload} /> : null}
       </Section>
+
+      <ClubVenues clubId={clubId} />
+
+      {club ? (
+        <Section title={t('common.dangerZone')}>
+          <DeleteButton
+            compact={false}
+            label={`${t('common.delete')} · ${club.name}`}
+            warning={t('common.deleteClubWarn')}
+            onDelete={() => supabase.from('clubs').delete().eq('id', club.id)}
+            onDone={async () => {
+              await refreshRoles();
+              router.replace('/profile');
+            }}
+          />
+        </Section>
+      ) : null}
     </Screen>
   );
 }
@@ -276,11 +316,15 @@ function EnterCompetition({
   teams,
   entries,
   onEnter,
+  onWithdraw,
+  onChanged,
 }: {
   competition: { name: string; level: string | null; season: string };
   teams: { id: string; name: string }[];
   entries: { team_id: string; status: string }[];
   onEnter: (teamId: string) => void;
+  onWithdraw: (teamId: string) => PromiseLike<{ error: { message: string; code?: string } | null }>;
+  onChanged: () => void;
 }) {
   const { t } = useI18n();
   const [team, setTeam] = useState<string | null>(null);
@@ -303,6 +347,7 @@ function EnterCompetition({
             <ThemedText type="small">{teams.find((x) => x.id === e.team_id)?.name}</ThemedText>
           </Grow>
           <Pill label={t(`entryStatus.${e.status}`)} tone={entryTone[e.status as keyof typeof entryTone] ?? 'neutral'} />
+          {e.status === 'pending' ? <DeleteButton label={t('common.withdraw')} onDelete={() => onWithdraw(e.team_id)} onDone={onChanged} /> : null}
         </Row>
       ))}
       {available.length > 0 ? (
@@ -423,6 +468,8 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
   const [found, setFound] = useState<{ id: string; name: string; club: { name: string } | null }[]>([]);
   const [opponent, setOpponent] = useState<{ id: string; name: string } | null>(null);
   const [side, setSide] = useState<'home' | 'away'>('home');
+  const [venue, setVenue] = useState<string | null>(null);
+  const { data: venues } = useLoad(() => must<{ id: string; name: string }[]>(supabase.from('venues').select('id, name').eq('club_id', clubId).order('name')), [clubId]);
   const [when, setWhen] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -451,6 +498,7 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
       home_team_id: side === 'home' ? mine : opponent.id,
       away_team_id: side === 'home' ? opponent.id : mine,
       scheduled_at: date.toISOString(),
+      venue_id: venue,
     });
     setBusy(false);
     if (error) return setError(error.message);
@@ -495,6 +543,14 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
             value={side}
             onChange={(v) => setSide(v as 'home' | 'away')}
           />
+          {venues && venues.length > 0 ? (
+            <>
+              <ThemedText type="label" themeColor="textSecondary">
+                {t('common.venues')}
+              </ThemedText>
+              <Segmented wrap options={venues.map((v) => ({ value: v.id, label: v.name }))} value={venue} onChange={setVenue} />
+            </>
+          ) : null}
           <Field label={t('manageCompetition.start')} value={when} onChangeText={setWhen} placeholder="2027-04-12 14:00" />
           <ErrorText message={error} />
           <Button icon="add" label={t('tools.create')} onPress={() => submit(close)} busy={busy} disabled={!opponent || !when.trim()} />

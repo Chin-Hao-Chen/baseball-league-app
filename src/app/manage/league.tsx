@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Switch } from 'react-native';
 
+import { router } from 'expo-router';
+
+import { DeleteButton } from '@/components/delete-button';
 import { competitionTone } from '@/components/game-card';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
@@ -17,12 +20,11 @@ type LeagueData = {
   competitions: { id: string; name: string; level: string | null; season: string; status: string }[];
   league_invitations: { id: string; status: string; created_at: string; club: { id: string; name: string } | null }[];
   league_clubs: { status: string; club: { id: string; name: string } | null }[];
-  venues: { id: string; name: string; address: string | null }[];
 };
 
-// 聯盟管理：聯賽、邀請俱樂部、球場
+// 聯盟管理：聯賽、邀請俱樂部（球場改由各俱樂部管理）
 export default function ManageLeagueScreen() {
-  const { roles } = useAuth();
+  const { roles, refreshRoles } = useAuth();
   const { t } = useI18n();
   const theme = useTheme();
   const leagueId = roles.league?.id;
@@ -32,7 +34,7 @@ export default function ManageLeagueScreen() {
         supabase
           .from('leagues')
           .select(
-            'id, name, is_public, competitions(id, name, level, season, status), league_invitations(id, status, created_at, club:clubs(id, name)), league_clubs(status, club:clubs(id, name)), venues(id, name, address)',
+            'id, name, is_public, competitions(id, name, level, season, status), league_invitations(id, status, created_at, club:clubs(id, name)), league_clubs(status, club:clubs(id, name))',
           )
           .eq('id', leagueId ?? '')
           .single(),
@@ -95,7 +97,13 @@ export default function ManageLeagueScreen() {
 
       <Section title={`${t('manageLeague.clubs')} · ${members.length}`}>
         {members.map((m) => (
-          <ListItem key={m.club!.id} leading={<TeamBadge name={m.club!.name} />} title={m.club!.name} />
+          <ListItem
+            key={m.club!.id}
+            leading={<TeamBadge name={m.club!.name} />}
+            title={m.club!.name}
+            trailingAction
+            trailing={<DeleteButton onDelete={() => supabase.from('league_clubs').delete().eq('league_id', leagueId).eq('club_id', m.club!.id)} onDone={reload} />}
+          />
         ))}
         {pending.map((p) => (
           <ListItem
@@ -104,28 +112,26 @@ export default function ManageLeagueScreen() {
             title={p.club?.name ?? ''}
             subtitle={t('manageLeague.invitePending')}
             trailingAction
-            trailing={
-              <Button
-                compact
-                label={t('manageLeague.revoke')}
-                variant="danger"
-                onPress={async () => {
-                  await supabase.from('league_invitations').update({ status: 'revoked' }).eq('id', p.id);
-                  reload();
-                }}
-              />
-            }
+            trailing={<DeleteButton label={t('common.cancelInvite')} onDelete={() => supabase.from('league_invitations').delete().eq('id', p.id)} onDone={reload} />}
           />
         ))}
         <InviteClub leagueId={leagueId} excluded={excluded} onDone={reload} />
       </Section>
 
-      <Section title={t('manageLeague.venues')}>
-        {data?.venues.map((v) => (
-          <ListItem key={v.id} leading={<IconTile name="location" tone="accent" />} title={v.name} subtitle={v.address ?? undefined} />
-        ))}
-        <CreateVenue leagueId={leagueId} onDone={reload} />
-      </Section>
+      {data ? (
+        <Section title={t('common.dangerZone')}>
+          <DeleteButton
+            compact={false}
+            label={`${t('common.delete')} · ${data.name}`}
+            warning={t('common.deleteLeagueWarn')}
+            onDelete={() => supabase.from('leagues').delete().eq('id', data.id)}
+            onDone={async () => {
+              await refreshRoles();
+              router.replace('/profile');
+            }}
+          />
+        </Section>
+      ) : null}
     </Screen>
   );
 }
@@ -224,37 +230,6 @@ function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded
               trailing={<Button compact icon="send" label={t('manageLeague.invite')} onPress={() => invite(c.id)} />}
             />
           ))}
-        </>
-      )}
-    </AddPanel>
-  );
-}
-
-function CreateVenue({ leagueId, onDone }: { leagueId: string; onDone: () => void }) {
-  const { t } = useI18n();
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(close: () => void) {
-    const { error } = await supabase.from('venues').insert({ league_id: leagueId, name: name.trim(), address: address.trim() || null });
-    setError(error ? error.message : null);
-    if (!error) {
-      setName('');
-      setAddress('');
-      close();
-      onDone();
-    }
-  }
-
-  return (
-    <AddPanel label={t('manageLeague.newVenue')}>
-      {(close) => (
-        <>
-          <Field label={t('manage.name')} value={name} onChangeText={setName} />
-          <Field label={t('manageLeague.address')} value={address} onChangeText={setAddress} />
-          <ErrorText message={error} />
-          <Button icon="add" label={t('manageLeague.newVenue')} onPress={() => submit(close)} disabled={name.trim().length < 2} />
         </>
       )}
     </AddPanel>

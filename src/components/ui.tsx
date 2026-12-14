@@ -90,8 +90,10 @@ export function Button({
   disabled,
   icon,
   compact,
+  accessibilityLabel,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   busy?: boolean;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -107,6 +109,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       disabled={busy || disabled}
       style={({ pressed }) => [
@@ -119,9 +122,11 @@ export function Button({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-          <ThemedText type="smallBold" style={{ color: fg }}>
-            {label}
-          </ThemedText>
+          {label ? (
+            <ThemedText type="smallBold" style={{ color: fg }}>
+              {label}
+            </ThemedText>
+          ) : null}
         </>
       )}
     </Pressable>

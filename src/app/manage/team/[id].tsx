@@ -1,7 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { DeleteButton } from '@/components/delete-button';
 import { MediaPicker } from '@/components/media-picker';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, EmptyState, ErrorText, Field, ListItem, Screen, Section, Segmented } from '@/components/ui';
@@ -88,6 +89,17 @@ export default function ManageTeamScreen() {
           <AddToRoster teamId={id} players={available} onDone={reload} />
         ) : null}
       </Section>
+      {data ? (
+        <Section title={t('common.dangerZone')}>
+          <DeleteButton
+            compact={false}
+            label={`${t('common.delete')} · ${data.team.name}`}
+            warning={t('common.deleteTeamWarn')}
+            onDelete={() => supabase.from('teams').delete().eq('id', data.team.id)}
+            onDone={() => router.back()}
+          />
+        </Section>
+      ) : null}
     </Screen>
   );
 }
