@@ -36,20 +36,19 @@ export function Screen({
   return (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       <SafeAreaView style={styles.fill} edges={tab ? ['top'] : []}>
+        {title ? (
+          // 草野球式頁首：粗體大標題固定在最上方，頭像在右上角與標題同一行（放在捲動區外，手機上不會跑位）
+          <View style={[styles.pageHeader, { paddingTop: tab && Platform.OS === 'web' ? 72 : Spacing.two }]}>
+            <ThemedText type="title" style={{ flex: 1 }} numberOfLines={1}>
+              {title}
+            </ThemedText>
+            {headerRight}
+          </View>
+        ) : null}
         <ScrollView
-          stickyHeaderIndices={title ? [0] : undefined}
-          contentContainerStyle={[styles.content, { paddingTop: tab ? (Platform.OS === 'web' ? 80 : Spacing.two) : Spacing.two }]}>
-          {title ? (
-            // 草野球式頁首：粗體大標題固定在最上方，右側放頭像
-            <View style={[styles.pageHeader, { backgroundColor: theme.background }]}>
-              <ThemedText type="title" style={{ flex: 1 }} numberOfLines={1}>
-                {title}
-              </ThemedText>
-              {headerRight}
-            </View>
-          ) : null}
+          contentContainerStyle={[styles.content, { paddingTop: title ? 0 : tab ? (Platform.OS === 'web' ? 80 : Spacing.two) : Spacing.two }]}>
           {title && subtitle ? (
-            <ThemedText type="small" themeColor="textSecondary" style={{ marginTop: -6 }}>
+            <ThemedText type="small" themeColor="textSecondary">
               {subtitle}
             </ThemedText>
           ) : null}
@@ -340,7 +339,7 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6, marginHorizontal: -(Spacing.three + 4), paddingHorizontal: Spacing.three + 4 },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: Spacing.two, paddingHorizontal: Spacing.three + 4, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   card: { padding: Spacing.three, borderRadius: Radius.lg, gap: Spacing.two + 2, borderWidth: Line },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   button: { flexDirection: 'row', gap: 8, minHeight: 50, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.md, borderWidth: Line, alignItems: 'center', justifyContent: 'center' },
