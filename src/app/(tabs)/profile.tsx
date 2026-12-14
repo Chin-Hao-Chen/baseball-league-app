@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GuardianLink } from '@/components/guardian-link';
 import { PlayerLink } from '@/components/player-link';
 import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
@@ -14,7 +15,7 @@ import { must, useLoad } from '@/lib/use-load';
 const languages = (Object.keys(languageNames) as Lang[]).map((value) => ({ value, label: languageNames[value] }));
 
 export default function ProfileScreen() {
-  const { session, roles, signOut } = useAuth();
+  const { session, roles, signOut, guardianInvites } = useAuth();
   const { t, lang, setLang } = useI18n();
 
   const languagePicker = (
@@ -55,6 +56,11 @@ export default function ProfileScreen() {
           <PlayerLink />
         </Section>
       )}
+      {roles.children.length > 0 || guardianInvites.length > 0 ? (
+        <Section title={t('guardian.title')}>
+          <GuardianLink />
+        </Section>
+      ) : null}
       <ListItem
         href="/welcome"
         leading={<IconTile name="compass" />}

@@ -36,7 +36,7 @@ export const en = {
   schedule: {
     title: 'My games', subtitle: 'Check in so your coach knows who is coming',
     signedOut: 'Sign in to see your team schedule and check in.',
-    noPlayer: "Your account isn't linked to a player yet. Ask your club for a claim code and enter it under Profile.",
+    noPlayer: "Your account isn't linked to a player yet. Players and parents can link one under Profile.",
     empty: 'No upcoming games.',
   },
   manage: {
@@ -61,6 +61,7 @@ export const en = {
     editScore: 'Update score', runs: '{team} runs',
   },
   manageClub: {
+    guardianEmail: 'Parent email', guardianWaiting: 'Parent: {email}',
     email: 'Email', emailHint: 'With an email, the player is linked automatically after confirming at sign-in.', waiting: 'Waiting for sign-in',
     invitations: 'League invitations', invitedBy: '{league} invited your club',
     transfers: 'Transfer requests', transferFrom: 'Wants to join from {club}',
@@ -86,7 +87,14 @@ export const en = {
     transfer: 'Change club', transferPending: 'Waiting for {club} to approve your transfer.', transferCancel: 'Cancel request',
     transferTo: 'New club', transferRequest: 'Request to join {club}',
   },
+  guardian: {
+    title: 'My children', inviteTitle: 'Is this your child?', invite: '{club} listed you as a parent of {name}.',
+    yes: 'Yes, my child', no: 'No',
+    noInvite: 'Your club can add your email ({email}) as the parent contact on your child’s profile and it will show up here. Or enter your child’s claim code.',
+    claimButton: 'Add child', addAnother: 'Add another child', remove: 'Remove',
+  },
   welcome: {
+    parent: 'I’m a parent of a player', parentHint: 'Follow your child’s games and reply to attendance',
     title: 'Welcome!', subtitle: 'How will you use the app? You can change this later.',
     player: 'I play for a club', playerHint: 'Check in for games and see your team schedule',
     fan: 'I follow games', fanHint: 'Scores, standings and schedules',
@@ -148,7 +156,7 @@ export const fr: DeepStrings<Strings> = {
   schedule: {
     title: 'Mes matchs', subtitle: 'Confirmez votre présence pour votre entraîneur',
     signedOut: 'Connectez-vous pour voir le calendrier de votre équipe et confirmer votre présence.',
-    noPlayer: "Votre compte n'est lié à aucun joueur. Demandez un code à votre club et saisissez-le dans Profil.",
+    noPlayer: "Votre compte n'est lié à aucun joueur. Joueurs et parents peuvent en lier un dans Profil.",
     empty: 'Aucun match à venir.',
   },
   manage: {
@@ -173,6 +181,7 @@ export const fr: DeepStrings<Strings> = {
     editScore: 'Mettre à jour le score', runs: 'Points {team}',
   },
   manageClub: {
+    guardianEmail: 'E-mail du parent', guardianWaiting: 'Parent : {email}',
     email: 'E-mail', emailHint: 'Avec un e-mail, le joueur est lié automatiquement après confirmation à la connexion.', waiting: 'En attente de connexion',
     invitations: 'Invitations de ligue', invitedBy: '{league} invite votre club',
     transfers: 'Demandes de transfert', transferFrom: 'Souhaite venir de {club}',
@@ -198,7 +207,14 @@ export const fr: DeepStrings<Strings> = {
     transfer: 'Changer de club', transferPending: 'En attente de l’accord de {club}.', transferCancel: 'Annuler la demande',
     transferTo: 'Nouveau club', transferRequest: 'Demander à rejoindre {club}',
   },
+  guardian: {
+    title: 'Mes enfants', inviteTitle: 'Est-ce votre enfant ?', invite: '{club} vous a indiqué comme parent de {name}.',
+    yes: 'Oui, mon enfant', no: 'Non',
+    noInvite: 'Votre club peut ajouter votre e-mail ({email}) comme contact parent sur le profil de votre enfant ; il apparaîtra ici. Ou saisissez le code de votre enfant.',
+    claimButton: 'Ajouter un enfant', addAnother: 'Ajouter un autre enfant', remove: 'Retirer',
+  },
   welcome: {
+    parent: 'Je suis parent d’un joueur', parentHint: 'Suivez les matchs de votre enfant et répondez pour sa présence',
     title: 'Bienvenue !', subtitle: 'Comment allez-vous utiliser l’app ? Vous pourrez changer plus tard.',
     player: 'Je joue dans un club', playerHint: 'Confirmez votre présence et voyez le calendrier de votre équipe',
     fan: 'Je suis les matchs', fanHint: 'Scores, classements et calendriers',
@@ -257,7 +273,7 @@ export const de: DeepStrings<Strings> = {
   schedule: {
     title: 'Meine Spiele', subtitle: 'Sag deinem Trainer, ob du dabei bist',
     signedOut: 'Melde dich an, um den Spielplan deines Teams zu sehen und dich anzumelden.',
-    noPlayer: 'Dein Konto ist noch mit keinem Spieler verknüpft. Frag deinen Verein nach einem Code und gib ihn unter Profil ein.',
+    noPlayer: 'Dein Konto ist noch mit keinem Spieler verknüpft. Spieler und Eltern können das unter Profil verknüpfen.',
     empty: 'Keine anstehenden Spiele.',
   },
   manage: {
@@ -282,6 +298,7 @@ export const de: DeepStrings<Strings> = {
     editScore: 'Ergebnis aktualisieren', runs: 'Runs {team}',
   },
   manageClub: {
+    guardianEmail: 'E-Mail der Eltern', guardianWaiting: 'Eltern: {email}',
     email: 'E-Mail', emailHint: 'Mit E-Mail wird der Spieler nach Bestätigung bei der Anmeldung automatisch verknüpft.', waiting: 'Wartet auf Anmeldung',
     invitations: 'Liga-Einladungen', invitedBy: '{league} lädt deinen Verein ein',
     transfers: 'Wechselanfragen', transferFrom: 'Möchte von {club} wechseln',
@@ -307,7 +324,14 @@ export const de: DeepStrings<Strings> = {
     transfer: 'Verein wechseln', transferPending: 'Wartet auf Genehmigung durch {club}.', transferCancel: 'Anfrage zurückziehen',
     transferTo: 'Neuer Verein', transferRequest: 'Wechsel zu {club} anfragen',
   },
+  guardian: {
+    title: 'Meine Kinder', inviteTitle: 'Ist das dein Kind?', invite: '{club} hat dich als Elternteil von {name} eingetragen.',
+    yes: 'Ja, mein Kind', no: 'Nein',
+    noInvite: 'Dein Verein kann deine E-Mail ({email}) als Elternkontakt im Profil deines Kindes eintragen, dann erscheint es hier. Oder gib den Code deines Kindes ein.',
+    claimButton: 'Kind hinzufügen', addAnother: 'Weiteres Kind hinzufügen', remove: 'Entfernen',
+  },
   welcome: {
+    parent: 'Ich bin Elternteil eines Spielers', parentHint: 'Spiele deines Kindes verfolgen und für es zu- oder absagen',
     title: 'Willkommen!', subtitle: 'Wie möchtest du die App nutzen? Das kannst du später ändern.',
     player: 'Ich spiele in einem Verein', playerHint: 'Für Spiele zusagen und den Teamkalender sehen',
     fan: 'Ich verfolge Spiele', fanHint: 'Ergebnisse, Tabellen und Spielpläne',
@@ -366,7 +390,7 @@ export const ja: DeepStrings<Strings> = {
   schedule: {
     title: '自分の試合', subtitle: '出欠を登録してコーチに知らせましょう',
     signedOut: 'ログインするとチームの日程確認と出欠登録ができます。',
-    noPlayer: 'アカウントが選手と連携されていません。クラブからコードをもらい、プロフィールで入力してください。',
+    noPlayer: 'アカウントが選手と連携されていません。選手本人または保護者はプロフィールから連携できます。',
     empty: '今後の試合はありません。',
   },
   manage: {
@@ -391,6 +415,7 @@ export const ja: DeepStrings<Strings> = {
     editScore: 'スコアを更新', runs: '{team}の得点',
   },
   manageClub: {
+    guardianEmail: '保護者のメールアドレス', guardianWaiting: '保護者：{email}',
     email: 'メールアドレス', emailHint: 'メールアドレスを登録すると、選手がログイン時に確認するだけで連携されます。', waiting: 'ログイン待ち',
     invitations: 'リーグからの招待', invitedBy: '{league}からクラブへの招待',
     transfers: '移籍申請', transferFrom: '{club}からの移籍を希望',
@@ -416,7 +441,14 @@ export const ja: DeepStrings<Strings> = {
     transfer: 'クラブを移籍', transferPending: '{club}の承認待ちです。', transferCancel: '申請を取り消す',
     transferTo: '移籍先のクラブ', transferRequest: '{club}への移籍を申請',
   },
+  guardian: {
+    title: '自分の子ども', inviteTitle: 'お子さんですか？', invite: '{club}があなたを{name}の保護者として登録しました。',
+    yes: 'はい、私の子どもです', no: 'いいえ',
+    noInvite: 'クラブがお子さんのプロフィールに保護者としてあなたのメールアドレス（{email}）を登録すると、ここに表示されます。お子さんのコードを入力することもできます。',
+    claimButton: '子どもを追加', addAnother: '別の子どもを追加', remove: '解除',
+  },
   welcome: {
+    parent: '選手の保護者', parentHint: 'お子さんの試合を確認し、出欠を代わりに回答',
     title: 'ようこそ！', subtitle: 'アプリの使い方を選んでください。あとから変更できます。',
     player: 'クラブでプレーしている', playerHint: '出欠登録とチームの日程確認',
     fan: '試合を観たい', fanHint: 'スコア・順位表・日程',

@@ -1,17 +1,19 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { GuardianLink } from '@/components/guardian-link';
 import { PlayerLink } from '@/components/player-link';
 import { Button, Icon, IconTile, ListItem, Screen, type IconName } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 
-type Choice = 'player' | 'fan' | 'admin';
+type Choice = 'player' | 'parent' | 'fan' | 'admin';
 
 const choices: { value: Choice; icon: IconName; tone: 'brand' | 'accent' | 'success'; next: Href }[] = [
   { value: 'player', icon: 'baseball', tone: 'brand', next: '/schedule' },
-  { value: 'fan', icon: 'megaphone', tone: 'accent', next: '/' },
+  { value: 'parent', icon: 'people', tone: 'accent', next: '/schedule' },
+  { value: 'fan', icon: 'megaphone', tone: 'brand', next: '/' },
   { value: 'admin', icon: 'shield-checkmark', tone: 'success', next: '/manage' },
 ];
 
@@ -20,7 +22,7 @@ export default function WelcomeScreen() {
   const { t } = useI18n();
   const theme = useTheme();
   const { finishOnboarding, roles } = useAuth();
-  const [choice, setChoice] = useState<Choice | null>(roles.player ? 'player' : null);
+  const [choice, setChoice] = useState<Choice | null>(roles.player ? 'player' : roles.children.length ? 'parent' : null);
   const [busy, setBusy] = useState(false);
 
   async function finish(next: Href) {
@@ -52,6 +54,7 @@ export default function WelcomeScreen() {
         />
       ))}
       {choice === 'player' ? <PlayerLink /> : null}
+      {choice === 'parent' ? <GuardianLink /> : null}
       <Button
         icon="arrow-forward"
         label={t('welcome.continue')}
@@ -59,7 +62,6 @@ export default function WelcomeScreen() {
         busy={busy}
         onPress={() => selected && finish(selected.next)}
       />
-      <Button label={t('welcome.skip')} variant="ghost" onPress={() => finish('/')} />
     </Screen>
   );
 }
