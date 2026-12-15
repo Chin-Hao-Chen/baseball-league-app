@@ -39,16 +39,16 @@ export type GameContext = {
   events: StoredEvent[];
 };
 
-type RosterRow = { jersey_number: string | null; player: { id: string; first_name: string; last_name: string; positions: string[] | null } | null };
+type RosterRow = { jersey_number: string | null; player: { id: string; first_name: string; last_name: string; positions: string[] | null; archived_at: string | null } | null };
 
 const byNumber = (a: RosterPlayer, b: RosterPlayer) => Number(a.number ?? 999) - Number(b.number ?? 999) || a.name.localeCompare(b.name);
 
 async function roster(teamId: string): Promise<RosterPlayer[]> {
   const rows = await must<RosterRow[]>(
-    supabase.from('team_rosters').select('jersey_number, player:players(id, first_name, last_name, positions)').eq('team_id', teamId),
+    supabase.from('team_rosters').select('jersey_number, player:players(id, first_name, last_name, positions, archived_at)').eq('team_id', teamId),
   );
   return rows
-    .filter((r) => r.player)
+    .filter((r) => r.player && !r.player.archived_at) // 封存的球員不能再上場
     .map((r) => ({
       id: r.player!.id,
       name: `${r.player!.first_name} ${r.player!.last_name}`,

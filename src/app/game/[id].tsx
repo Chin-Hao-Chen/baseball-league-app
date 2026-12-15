@@ -9,7 +9,7 @@ import { PlayLog } from '@/components/scoring/play-log';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Icon, IconTile, ListItem, Pill, Screen, Section, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
+import { clubRole, leagueRole, useAuth } from '@/lib/auth';
 import { playerLabel, useGameFeed } from '@/lib/scoring/data';
 import { battingSide, currentBatter, fieldingSide, pitcherOf, snapshot } from '@/lib/scoring/engine';
 import { supabase } from '@/lib/supabase';
@@ -55,7 +55,7 @@ export default function GameScreen() {
   const canScore =
     !!g &&
     (g.status === 'scheduled' || g.status === 'live') &&
-    ((!!roles.league && roles.league.id === g.competition?.league_id) || (!!roles.club && (roles.club.id === g.home?.club_id || roles.club.id === g.away?.club_id)));
+    (!!leagueRole(roles, g.competition?.league_id) || !!clubRole(roles, g.home?.club_id) || !!clubRole(roles, g.away?.club_id));
   const st = feed.state;
   const fctx = feed.ctx;
   const white = { color: '#fff' };

@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, ListItem, Row, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { ScheduleImport } from '@/components/imports';
 import { useI18n } from '@/i18n';
+import { leagueRole, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { must, parseDateTime, useLoad } from '@/lib/use-load';
 
@@ -25,6 +26,7 @@ const gameStatuses = ['scheduled', 'live', 'final', 'postponed', 'cancelled'];
 export default function ManageCompetitionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
+  const { roles } = useAuth();
   const { data, error, reload } = useLoad(async (): Promise<Data> => {
     const competition = await must<Data['competition']>(
       supabase
@@ -47,6 +49,8 @@ export default function ManageCompetitionScreen() {
 
   const [actionError, setActionError] = useState<string | null>(null);
   const c = data?.competition;
+  const role = leagueRole(roles, c?.league_id);
+  const isOwner = role === 'owner';
   const pending = c?.competition_entries.filter((e) => e.status === 'pending' && e.team) ?? [];
   const approved = c?.competition_entries.filter((e) => e.status === 'approved' && e.team).map((e) => e.team!) ?? [];
 
@@ -114,7 +118,7 @@ export default function ManageCompetitionScreen() {
 
           <Section title={t('manageCompetition.schedule')}>
             {data.games.map((g) => (
-              <GameEditor key={g.id} game={g} onSaved={reload} />
+              <GameEditor key={g.id} game={g} onSaved={reload} canDelete={isOwner && !['live', 'final'].includes(g.status)} />
             ))}
             {approved.length >= 2 ? (
               <CreateGame competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} />
@@ -124,6 +128,7 @@ export default function ManageCompetitionScreen() {
             {approved.length >= 2 ? <ScheduleImport competitionId={c.id} teams={approved} venues={data.venues} onDone={reload} /> : null}
           </Section>
 
+          {isOwner ? (
           <Section title={t('common.dangerZone')}>
             <DeleteButton
               compact={false}
@@ -133,6 +138,7 @@ export default function ManageCompetitionScreen() {
               onDone={() => router.back()}
             />
           </Section>
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -207,7 +213,7 @@ function CreateGame({
 }
 
 // 第 4 步會改成逐球記錄；在那之前，聯盟管理員可以直接輸入比分
-function GameEditor({ game, onSaved }: { game: GameRow; onSaved: () => void }) {
+function GameEditor({ game, onSaved, canDelete }: { game: GameRow; onSaved: () => void; canDelete: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [away, setAway] = useState(String(game.away_score));
@@ -261,7 +267,7 @@ function GameEditor({ game, onSaved }: { game: GameRow; onSaved: () => void }) {
                 <Button label={t('common.save')} onPress={save} />
               </Grow>
             </Row>
-            <DeleteButton compact={false} onDelete={() => supabase.from('games').delete().eq('id', game.id)} onDone={onSaved} />
+            {canDelete ? <DeleteButton compact={false} onDelete={() => supabase.from('games').delete().eq('id', game.id)} onDone={onSaved} /> : null}
           </View>
         ) : (
           <Button compact icon="create-outline" label={t('manageCompetition.editScore')} variant="secondary" onPress={() => setOpen(true)} />

@@ -9,7 +9,7 @@ import { must, useLoad } from '@/lib/use-load';
 type Venue = { id: string; name: string; address: string | null };
 
 // 俱樂部的球場：新增、刪除；聯盟排賽程與友誼賽都從這裡選
-export function ClubVenues({ clubId }: { clubId: string }) {
+export function ClubVenues({ clubId, canDelete = true }: { clubId: string; canDelete?: boolean }) {
   const { t } = useI18n();
   const { data, reload } = useLoad(() => must<Venue[]>(supabase.from('venues').select('id, name, address').eq('club_id', clubId).order('name')), [clubId]);
   return (
@@ -22,7 +22,7 @@ export function ClubVenues({ clubId }: { clubId: string }) {
           title={v.name}
           subtitle={v.address ?? undefined}
           trailingAction
-          trailing={<DeleteButton onDelete={() => supabase.from('venues').delete().eq('id', v.id)} onDone={reload} />}
+          trailing={canDelete ? <DeleteButton onDelete={() => supabase.from('venues').delete().eq('id', v.id)} onDone={reload} /> : undefined}
         />
       ))}
       <CreateVenue clubId={clubId} onDone={reload} />

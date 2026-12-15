@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { ClubVenues } from '@/components/club-venues';
 import { DeleteButton } from '@/components/delete-button';
 import { competitionTone } from '@/components/game-card';
 import { RosterImport } from '@/components/imports';
+import { RolePill } from '@/components/manage-section';
+import { OrgMembers } from '@/components/org-members';
 import { ThemedText } from '@/components/themed-text';
 import {
   AddPanel,
@@ -25,7 +27,7 @@ import {
   TeamBadge,
 } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
+import { clubRole, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { parseWhen } from '@/lib/csv';
 import { must, useLoad } from '@/lib/use-load';
@@ -35,6 +37,7 @@ type Player = {
   first_name: string;
   last_name: string;
   user_id: string | null;
+  archived_at: string | null;
   player_private: { claim_code: string | null; email: string | null; guardian_email: string | null } | null;
   team_rosters: { team_id: string }[];
 };
@@ -43,7 +46,8 @@ type ClubData = {
   club: {
     id: string;
     name: string;
-    teams: { id: string; name: string }[];
+    archived_at: string | null;
+    teams: { id: string; name: string; archived_at: string | null }[];
     league_invitations: { id: string; status: string; league: { name: string } | null }[];
     league_clubs: { status: string; league: { id: string; name: string } | null }[];
   };
@@ -55,33 +59,42 @@ type ClubData = {
     from_club: { name: string } | null;
     player: { first_name: string; last_name: string } | null;
   }[];
-  friendlies: { id: string; scheduled_at: string; status: string; home: { name: string } | null; away: { name: string } | null }[];
+  friendlies: Game[];
+  upcoming: Game[];
 };
+
+type Game = { id: string; scheduled_at: string; status: string; home: { name: string } | null; away: { name: string } | null };
 
 const entryTone = { pending: 'warning', approved: 'success', rejected: 'accent' } as const;
 
-// 俱樂部管理：聯盟邀請、球隊、球員、報名聯賽、轉會
+// 俱樂部管理：聯盟邀請、球隊、球員、報名聯賽、轉會。
+// 擁有者：全部（刪除、封存、指派角色）；管理員：新增和編輯；記錄員：只看得到比賽，進去排名單與記分
 export default function ManageClubScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { roles, refreshRoles } = useAuth();
   const { t } = useI18n();
-  const clubId = roles.club?.id ?? '';
+  const clubId = id ?? roles.clubs[0]?.id ?? '';
+  const role = clubRole(roles, clubId);
+  const isOwner = role === 'owner';
+  const canEdit = role === 'owner' || role === 'admin';
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, error, reload } = useLoad(async (): Promise<ClubData> => {
     const club = await must<ClubData['club']>(
       supabase
         .from('clubs')
-        .select('id, name, teams(id, name), league_invitations(id, status, league:leagues(name)), league_clubs(status, league:leagues(id, name))')
+        .select('id, name, archived_at, teams(id, name, archived_at), league_invitations(id, status, league:leagues(name)), league_clubs(status, league:leagues(id, name))')
         .eq('id', clubId)
         .single(),
     );
     const leagueIds = club.league_clubs.filter((l) => l.status === 'active' && l.league).map((l) => l.league!.id);
     const teamIds = club.teams.map((team) => team.id);
-    const [players, openCompetitions, entries, transfers, friendlies] = await Promise.all([
+    const gameFields = 'id, scheduled_at, status, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)';
+    const [players, openCompetitions, entries, transfers, friendlies, upcoming] = await Promise.all([
       must<Player[]>(
         supabase
           .from('players')
-          .select('id, first_name, last_name, user_id, player_private(claim_code, email, guardian_email), team_rosters(team_id)')
+          .select('id, first_name, last_name, user_id, archived_at, player_private(claim_code, email, guardian_email), team_rosters(team_id)')
           .eq('club_id', clubId)
           .order('last_name'),
       ),
@@ -108,8 +121,19 @@ export default function ManageClubScreen() {
           .order('scheduled_at', { ascending: false })
           .limit(20),
       ),
+      teamIds.length
+        ? must<Game[]>(
+            supabase
+              .from('games')
+              .select(gameFields)
+              .in('status', ['scheduled', 'live'])
+              .or(`home_team_id.in.(${teamIds.join(',')}),away_team_id.in.(${teamIds.join(',')})`)
+              .order('scheduled_at')
+              .limit(30),
+          )
+        : Promise.resolve([]),
     ]);
-    return { club, players, openCompetitions, entries, transfers, friendlies };
+    return { club, players, openCompetitions, entries, transfers, friendlies, upcoming };
   }, [clubId]);
 
   async function run(query: PromiseLike<{ error: { message: string } | null }>) {
@@ -118,7 +142,7 @@ export default function ManageClubScreen() {
     reload();
   }
 
-  if (!clubId) {
+  if (!clubId || !role) {
     return (
       <Screen title={t('manage.myClub')}>
         <EmptyState icon="shield-outline" text={t('manage.noClub')} />
@@ -129,7 +153,10 @@ export default function ManageClubScreen() {
   const club = data?.club;
   const invitations = club?.league_invitations.filter((i) => i.status === 'pending') ?? [];
   const leagues = club?.league_clubs.filter((l) => l.status === 'active' && l.league) ?? [];
-  const unassigned = data?.players.filter((p) => p.team_rosters.length === 0) ?? [];
+  const unassigned = data?.players.filter((p) => p.team_rosters.length === 0 && !p.archived_at) ?? [];
+  const activeTeams = club?.teams.filter((x) => !x.archived_at) ?? [];
+  const archive = (table: 'teams' | 'players' | 'clubs', rowId: string, on: boolean) =>
+    supabase.from(table).update({ archived_at: on ? new Date().toISOString() : null }).eq('id', rowId);
 
   const decide = (approve: () => void, reject: () => void, approveLabel: string) => (
     <Row>
@@ -145,6 +172,33 @@ export default function ManageClubScreen() {
   return (
     <Screen title={club?.name ?? ''} subtitle={t('manage.myClub')}>
       <ErrorText message={error ?? actionError} />
+      <Row gap={6}>
+        <RolePill role={role} />
+        {club?.archived_at ? <Pill label={t('access.archived')} tone="warning" /> : null}
+      </Row>
+
+      {role === 'scorer' ? (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('access.scorerNote')}
+          </ThemedText>
+          <Section title={t('access.games')}>
+            {data && data.upcoming.length === 0 ? <EmptyState icon="baseball-outline" text={t('access.noGames')} /> : null}
+            {data?.upcoming.map((g) => (
+              <ListItem
+                key={g.id}
+                href={`/game/${g.id}`}
+                leading={<IconTile name="baseball-outline" />}
+                title={`${g.away?.name ?? ''} @ ${g.home?.name ?? ''}`}
+                subtitle={new Date(g.scheduled_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                trailing={g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : undefined}
+              />
+            ))}
+          </Section>
+        </>
+      ) : null}
+      {role === 'scorer' ? null : (
+      <>
 
       {invitations.length > 0 && (
         <Section title={t('manageClub.invitations')}>
@@ -200,7 +254,7 @@ export default function ManageClubScreen() {
             leading={<IconTile name="trophy" />}
             title={l.league!.name}
             trailingAction
-            trailing={<DeleteButton label={t('common.leaveLeague')} onDelete={() => supabase.from('league_clubs').delete().eq('league_id', l.league!.id).eq('club_id', clubId)} onDone={reload} />}
+            trailing={isOwner ? <DeleteButton label={t('common.leaveLeague')} onDelete={() => supabase.from('league_clubs').delete().eq('league_id', l.league!.id).eq('club_id', clubId)} onDone={reload} /> : undefined}
           />
         ))}
       </Section>
@@ -212,15 +266,18 @@ export default function ManageClubScreen() {
             href={`/manage/team/${team.id}`}
             leading={<TeamBadge name={team.name} />}
             title={team.name}
-            subtitle={t('manageClub.playersCount', {
-              n: data?.players.filter((p) => p.team_rosters.some((r) => r.team_id === team.id)).length ?? 0,
-            })}
+            subtitle={[
+              team.archived_at ? t('access.archived') : null,
+              t('manageClub.playersCount', { n: data?.players.filter((p) => p.team_rosters.some((r) => r.team_id === team.id)).length ?? 0 }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           />
         ))}
         <CreateTeam clubId={clubId} onDone={reload} />
       </Section>
 
-      {club && club.teams.length > 0 && (
+      {club && activeTeams.length > 0 && (
         <Section title={t('tools.friendly')}>
           {data?.friendlies.map((g) => (
             <ListItem
@@ -233,12 +290,12 @@ export default function ManageClubScreen() {
               trailing={
                 <Row gap={6}>
                   {g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : g.status === 'final' ? <Pill label="FINAL" tone="neutral" /> : null}
-                  <DeleteButton onDelete={() => supabase.from('games').delete().eq('id', g.id)} onDone={reload} />
+                  {isOwner ? <DeleteButton onDelete={() => supabase.from('games').delete().eq('id', g.id)} onDone={reload} /> : null}
                 </Row>
               }
             />
           ))}
-          <CreateFriendly clubId={clubId} teams={club.teams} onDone={reload} />
+          <CreateFriendly clubId={clubId} teams={activeTeams} onDone={reload} />
         </Section>
       )}
 
@@ -249,6 +306,7 @@ export default function ManageClubScreen() {
               key={c.id}
               competition={c}
               teams={club?.teams ?? []}
+              activeTeams={activeTeams}
               entries={data.entries.filter((e) => e.competition_id === c.id)}
               onEnter={(teamId) => run(supabase.from('competition_entries').insert({ competition_id: c.id, team_id: teamId }))}
               onWithdraw={(teamId) => supabase.from('competition_entries').delete().eq('competition_id', c.id).eq('team_id', teamId)}
@@ -268,6 +326,7 @@ export default function ManageClubScreen() {
             leading={<TeamBadge name={`${p.first_name} ${p.last_name}`} size={36} />}
             title={`${p.first_name} ${p.last_name}`}
             subtitle={[
+              p.archived_at ? t('access.archived') : null,
               p.team_rosters.length === 0 ? t('manageClub.unassigned') : t('manageClub.teamsCount', { n: p.team_rosters.length }),
               !p.user_id ? p.player_private?.email : null,
               p.player_private?.guardian_email ? t('manageClub.guardianWaiting', { email: p.player_private.guardian_email }) : null,
@@ -282,7 +341,11 @@ export default function ManageClubScreen() {
                 ) : p.player_private?.claim_code ? (
                   <Pill label={p.player_private.claim_code} tone="brand" />
                 ) : null}
-                <DeleteButton onDelete={() => supabase.from('players').delete().eq('id', p.id)} onDone={reload} />
+                {isOwner && p.archived_at ? (
+                  <Button compact variant="secondary" icon="refresh" label={t('access.restore')} onPress={() => run(archive('players', p.id, false))} />
+                ) : isOwner ? (
+                  <DeleteButton onDelete={() => supabase.from('players').delete().eq('id', p.id)} onArchive={() => archive('players', p.id, true)} onDone={reload} />
+                ) : null}
               </Row>
             }
           />
@@ -291,22 +354,31 @@ export default function ManageClubScreen() {
         {data ? <RosterImport clubId={clubId} teams={club?.teams ?? []} players={data.players} onDone={reload} /> : null}
       </Section>
 
-      <ClubVenues clubId={clubId} />
+      <ClubVenues clubId={clubId} canDelete={isOwner} />
 
-      {club ? (
+      {isOwner ? <OrgMembers kind="club" orgId={clubId} /> : null}
+
+      {club && isOwner ? (
         <Section title={t('common.dangerZone')}>
+          {club.archived_at ? (
+            <Button icon="refresh" variant="secondary" label={`${t('access.restore')} · ${club.name}`} onPress={() => run(archive('clubs', club.id, false)).then(refreshRoles)} />
+          ) : (
           <DeleteButton
             compact={false}
             label={`${t('common.delete')} · ${club.name}`}
             warning={t('common.deleteClubWarn')}
             onDelete={() => supabase.from('clubs').delete().eq('id', club.id)}
+            onArchive={() => archive('clubs', club.id, true)}
             onDone={async () => {
               await refreshRoles();
               router.replace('/profile');
             }}
           />
+          )}
         </Section>
       ) : null}
+      </>
+      )}
     </Screen>
   );
 }
@@ -314,6 +386,7 @@ export default function ManageClubScreen() {
 function EnterCompetition({
   competition,
   teams,
+  activeTeams,
   entries,
   onEnter,
   onWithdraw,
@@ -321,6 +394,7 @@ function EnterCompetition({
 }: {
   competition: { name: string; level: string | null; season: string };
   teams: { id: string; name: string }[];
+  activeTeams: { id: string; name: string }[];
   entries: { team_id: string; status: string }[];
   onEnter: (teamId: string) => void;
   onWithdraw: (teamId: string) => PromiseLike<{ error: { message: string; code?: string } | null }>;
@@ -328,7 +402,7 @@ function EnterCompetition({
 }) {
   const { t } = useI18n();
   const [team, setTeam] = useState<string | null>(null);
-  const available = teams.filter((x) => !entries.some((e) => e.team_id === x.id));
+  const available = activeTeams.filter((x) => !entries.some((e) => e.team_id === x.id));
   return (
     <Card>
       <Row gap={12}>
@@ -479,7 +553,7 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
     if (q.length < 2) return setFound([]);
     let live = true;
     const timer = setTimeout(async () => {
-      const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
+      const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').is('archived_at', null).ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
       if (live) setFound((data as unknown as typeof found) ?? []);
     }, 250);
     return () => {
