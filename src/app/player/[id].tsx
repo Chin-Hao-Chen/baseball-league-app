@@ -8,7 +8,7 @@ import { Card, EmptyState, ErrorText, Screen, Section, TeamBadge } from '@/compo
 import { Line, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
+import { clubRole, useAuth } from '@/lib/auth';
 import { loadScoredGames } from '@/lib/scoring/data';
 import { aggregate, avg, emptyBatting, emptyPitching, era, fmt2, fmt3, ip, obp, ops, slg, whip } from '@/lib/scoring/stats';
 import { supabase } from '@/lib/supabase';
@@ -54,7 +54,7 @@ export default function PlayerScreen() {
         </View>
         <FollowButton kind="player" id={p.id} light size={26} />
       </Card>
-      {roles.club?.id === p.club_id ? (
+      {['owner', 'admin'].includes(clubRole(roles, p.club_id) ?? '') ? (
         <Section title={t('tools.photo')}>
           <MediaPicker kind="players" id={p.id} name={name} url={p.photo_url} onChange={reload} />
         </Section>

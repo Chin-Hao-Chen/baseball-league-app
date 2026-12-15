@@ -3,11 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import { supabase } from '@/lib/supabase';
 
-type Owned = { id: string; name: string } | null;
+// 我在聯盟或俱樂部的角色：擁有者（全部）、管理員（新增和編輯，不能刪）、記錄員（只能記分）
+export type OrgRole = 'owner' | 'admin' | 'scorer';
+export type Org = { id: string; name: string; role: OrgRole; archived?: boolean };
 
 export type Roles = {
-  league: Owned; // 我擁有的聯盟
-  club: Owned; // 我擁有的俱樂部
+  leagues: Org[]; // 我有角色的聯盟
+  clubs: Org[]; // 我有角色的俱樂部
   player: { id: string; club_id: string; first_name: string; last_name: string; club: { name: string } | null } | null; // 我認領的球員檔案
   children: Child[]; // 我以家長身分追蹤的球員
 };
@@ -29,7 +31,7 @@ type AuthState = {
   guardianInvites: PlayerInvite[];
 };
 
-const emptyRoles: Roles = { league: null, club: null, player: null, children: [] };
+const emptyRoles: Roles = { leagues: [], clubs: [], player: null, children: [] };
 
 const AuthContext = createContext<AuthState>({
   session: null,
@@ -59,9 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setGuardianInvites([]);
       return;
     }
-    const [league, club, player, profile, pending, children, pendingChildren] = await Promise.all([
-      supabase.from('leagues').select('id, name').eq('owner_id', userId).maybeSingle(),
-      supabase.from('clubs').select('id, name').eq('owner_id', userId).maybeSingle(),
+    const [ownLeagues, staffLeagues, ownClubs, staffClubs, player, profile, pending, children, pendingChildren] = await Promise.all([
+      supabase.from('leagues').select('id, name').eq('owner_id', userId).order('name'),
+      supabase.from('league_admins').select('role, league:leagues(id, name)').eq('user_id', userId),
+      supabase.from('clubs').select('id, name, archived_at').eq('owner_id', userId).order('name'),
+      supabase.from('club_admins').select('role, club:clubs(id, name, archived_at)').eq('user_id', userId),
       supabase.from('players').select('id, club_id, first_name, last_name, club:clubs(name)').eq('user_id', userId).maybeSingle(),
       supabase.from('profiles').select('onboarded_at').eq('id', userId).maybeSingle(),
       supabase.rpc('my_player_invites'),
@@ -69,7 +73,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.rpc('my_guardian_invites'),
     ]);
     const kids = ((children.data ?? []) as unknown as { player: Child | null }[]).flatMap((g) => (g.player ? [g.player] : []));
-    setRoles({ league: league.data, club: club.data, player: player.data as Roles['player'], children: kids });
+    type Row = { id: string; name: string; archived_at?: string | null };
+    const org = (o: Row, role: OrgRole): Org => ({ id: o.id, name: o.name, role, archived: Boolean(o.archived_at) });
+    const leagues = [
+      ...((ownLeagues.data ?? []) as Row[]).map((o) => org(o, 'owner')),
+      ...((staffLeagues.data ?? []) as unknown as { role: OrgRole; league: Row | null }[]).flatMap((a) => (a.league ? [org(a.league, a.role)] : [])),
+    ];
+    const clubs = [
+      ...((ownClubs.data ?? []) as Row[]).map((o) => org(o, 'owner')),
+      ...((staffClubs.data ?? []) as unknown as { role: OrgRole; club: Row | null }[]).flatMap((a) => (a.club ? [org(a.club, a.role)] : [])),
+    ];
+    setRoles({ leagues, clubs, player: player.data as Roles['player'], children: kids });
     setGuardianInvites((pendingChildren.data as PlayerInvite[] | null) ?? []);
     setInvites((pending.data as PlayerInvite[] | null) ?? []);
     // 讀不到個人資料時不要一直跳引導頁
@@ -113,4 +127,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   return useContext(AuthContext);
+}
+
+// 我在某個聯盟／俱樂部的角色（沒有角色時為 null）
+export function leagueRole(roles: Roles, leagueId: string | null | undefined): OrgRole | null {
+  return roles.leagues.find((o) => o.id === leagueId)?.role ?? null;
+}
+export function clubRole(roles: Roles, clubId: string | null | undefined): OrgRole | null {
+  return roles.clubs.find((o) => o.id === clubId)?.role ?? null;
 }

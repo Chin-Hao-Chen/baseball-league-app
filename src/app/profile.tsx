@@ -108,7 +108,7 @@ function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubI
   );
 
   async function search() {
-    const { data } = await supabase.from('clubs').select('id, name').ilike('name', `%${query.trim()}%`).neq('id', fromClubId).limit(10);
+    const { data } = await supabase.from('clubs').select('id, name').is('archived_at', null).ilike('name', `%${query.trim()}%`).neq('id', fromClubId).limit(10);
     setResults(data ?? []);
   }
 

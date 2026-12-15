@@ -14,7 +14,7 @@ type League = {
   name: string;
   country: string | null;
   competitions: { id: string; name: string; level: string | null; season: string; status: string }[];
-  league_clubs: { status: string; club: { id: string; name: string } | null }[];
+  league_clubs: { status: string; club: { id: string; name: string; archived_at: string | null } | null }[];
 };
 
 export default function LeagueScreen() {
@@ -25,14 +25,14 @@ export default function LeagueScreen() {
       must<League>(
         supabase
           .from('leagues')
-          .select('id, name, country, competitions(id, name, level, season, status), league_clubs(status, club:clubs(id, name))')
+          .select('id, name, country, competitions(id, name, level, season, status), league_clubs(status, club:clubs(id, name, archived_at))')
           .eq('id', id)
           .single(),
       ),
     [id],
   );
 
-  const clubs = data?.league_clubs.filter((c) => c.status === 'active' && c.club) ?? [];
+  const clubs = data?.league_clubs.filter((c) => c.status === 'active' && c.club && !c.club.archived_at) ?? [];
   const competitions = [...(data?.competitions ?? [])].sort((a, b) => b.season.localeCompare(a.season));
 
   return (

@@ -173,8 +173,6 @@ export function ErrorText({ message }: { message: string | null }) {
 
 export function translateError(message: string, t: (k: string) => string): string {
   if (message.startsWith('errors.')) return t(message);
-  if (message.includes('leagues_owner_id_key')) return t('errors.oneLeague');
-  if (message.includes('clubs_owner_id_key')) return t('errors.oneClub');
   if (message.includes('row-level security') || message.includes('not allowed')) return t('errors.permission');
   if (message.includes('duplicate key')) return t('errors.duplicate');
   if (message.includes('invalid code')) return t('errors.invalidCode');

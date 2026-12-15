@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Switch } from 'react-native';
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { DeleteButton } from '@/components/delete-button';
 import { competitionTone } from '@/components/game-card';
+import { RolePill } from '@/components/manage-section';
+import { OrgMembers } from '@/components/org-members';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, IconTile, ListItem, Pill, Row, Screen, Section, TeamBadge } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
+import { leagueRole, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 
@@ -22,12 +24,19 @@ type LeagueData = {
   league_clubs: { status: string; club: { id: string; name: string } | null }[];
 };
 
-// 聯盟管理：聯賽、邀請俱樂部（球場改由各俱樂部管理）
+type Upcoming = { id: string; scheduled_at: string; status: string; home: { name: string } | null; away: { name: string } | null }[];
+
+// 聯盟管理：聯賽、邀請俱樂部（球場改由各俱樂部管理）。
+// 擁有者：全部；管理員：新增和編輯，不能刪；記錄員：只看得到比賽，進去記分
 export default function ManageLeagueScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { roles, refreshRoles } = useAuth();
   const { t } = useI18n();
   const theme = useTheme();
-  const leagueId = roles.league?.id;
+  const leagueId = id ?? roles.leagues[0]?.id;
+  const role = leagueRole(roles, leagueId);
+  const isOwner = role === 'owner';
+  const canEdit = role === 'owner' || role === 'admin';
   const { data, error, reload } = useLoad(
     () =>
       must<LeagueData>(
@@ -41,8 +50,21 @@ export default function ManageLeagueScreen() {
       ),
     [leagueId],
   );
+  // 記錄員看到的比賽；擁有者刪除聯盟前顯示會刪掉幾場比賽
+  const { data: games } = useLoad(
+    () =>
+      must<Upcoming>(
+        supabase
+          .from('games')
+          .select('id, scheduled_at, status, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name), competition:competitions!inner(league_id)')
+          .eq('competition.league_id', leagueId ?? '')
+          .order('scheduled_at'),
+      ),
+    [leagueId],
+  );
+  const upcoming = games?.filter((g) => g.status === 'scheduled' || g.status === 'live') ?? [];
 
-  if (!leagueId) {
+  if (!leagueId || !role) {
     return (
       <Screen title={t('manage.myLeague')}>
         <EmptyState icon="trophy-outline" text={t('manage.noLeague')} />
@@ -57,8 +79,30 @@ export default function ManageLeagueScreen() {
   return (
     <Screen title={data?.name ?? ''} subtitle={t('manage.myLeague')}>
       <ErrorText message={error} />
+      <RolePill role={role} />
 
-      {data ? (
+      {role === 'scorer' ? (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('access.scorerNote')}
+          </ThemedText>
+          <Section title={t('access.games')}>
+            {games && upcoming.length === 0 ? <EmptyState icon="baseball-outline" text={t('access.noGames')} /> : null}
+            {upcoming.map((g) => (
+              <ListItem
+                key={g.id}
+                href={`/game/${g.id}`}
+                leading={<IconTile name="baseball-outline" />}
+                title={`${g.away?.name ?? ''} @ ${g.home?.name ?? ''}`}
+                subtitle={new Date(g.scheduled_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                trailing={g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : undefined}
+              />
+            ))}
+          </Section>
+        </>
+      ) : null}
+
+      {data && canEdit ? (
         <Card>
           <Row gap={12}>
             <IconTile name={data.is_public ? 'globe' : 'lock-closed'} tone={data.is_public ? 'success' : 'accent'} />
@@ -81,6 +125,7 @@ export default function ManageLeagueScreen() {
         </Card>
       ) : null}
 
+      {canEdit ? (
       <Section title={t('manageLeague.competitions')}>
         {data?.competitions.map((c) => (
           <ListItem
@@ -94,6 +139,7 @@ export default function ManageLeagueScreen() {
         ))}
         <CreateCompetition leagueId={leagueId} onDone={reload} />
       </Section>
+      ) : null}
 
       <Section title={`${t('manageLeague.clubs')} · ${members.length}`}>
         {members.map((m) => (
@@ -102,7 +148,13 @@ export default function ManageLeagueScreen() {
             leading={<TeamBadge name={m.club!.name} />}
             title={m.club!.name}
             trailingAction
-            trailing={<DeleteButton onDelete={() => supabase.from('league_clubs').delete().eq('league_id', leagueId).eq('club_id', m.club!.id)} onDone={reload} />}
+            trailing={
+              isOwner ? (
+                <DeleteButton label={t('common.removeClub')} onDelete={() => supabase.from('league_clubs').delete().eq('league_id', leagueId).eq('club_id', m.club!.id)} onDone={reload} />
+              ) : canEdit ? (
+                <DeleteButton label={t('access.suspend')} onDelete={() => supabase.from('league_clubs').update({ status: 'removed' }).eq('league_id', leagueId).eq('club_id', m.club!.id)} onDone={reload} />
+              ) : undefined
+            }
           />
         ))}
         {pending.map((p) => (
@@ -112,18 +164,20 @@ export default function ManageLeagueScreen() {
             title={p.club?.name ?? ''}
             subtitle={t('manageLeague.invitePending')}
             trailingAction
-            trailing={<DeleteButton label={t('common.cancelInvite')} onDelete={() => supabase.from('league_invitations').delete().eq('id', p.id)} onDone={reload} />}
+            trailing={canEdit ? <DeleteButton label={t('common.cancelInvite')} onDelete={() => supabase.from('league_invitations').delete().eq('id', p.id)} onDone={reload} /> : undefined}
           />
         ))}
-        <InviteClub leagueId={leagueId} excluded={excluded} onDone={reload} />
+        {canEdit ? <InviteClub leagueId={leagueId} excluded={excluded} onDone={reload} /> : null}
       </Section>
 
-      {data ? (
+      {isOwner ? <OrgMembers kind="league" orgId={leagueId} /> : null}
+
+      {data && isOwner ? (
         <Section title={t('common.dangerZone')}>
           <DeleteButton
             compact={false}
             label={`${t('common.delete')} · ${data.name}`}
-            warning={t('common.deleteLeagueWarn')}
+            warning={[t('common.deleteLeagueWarn'), games?.length ? t('access.gamesDeleted', { n: games.length }) : ''].filter(Boolean).join(' ')}
             onDelete={() => supabase.from('leagues').delete().eq('id', data.id)}
             onDone={async () => {
               await refreshRoles();
@@ -197,7 +251,7 @@ function InviteClub({ leagueId, excluded, onDone }: { leagueId: string; excluded
   const [error, setError] = useState<string | null>(null);
 
   async function search() {
-    const { data, error } = await supabase.from('clubs').select('id, name, city').ilike('name', `%${query.trim()}%`).limit(20);
+    const { data, error } = await supabase.from('clubs').select('id, name, city').is('archived_at', null).ilike('name', `%${query.trim()}%`).limit(20);
     setError(error ? error.message : null);
     setResults((data ?? []).filter((c) => !excluded.has(c.id)));
   }
