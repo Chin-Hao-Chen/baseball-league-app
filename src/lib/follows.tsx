@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 
 type Kind = 'league' | 'team' | 'player';
 
+const EMPTY: Set<string> = new Set();
+
 type FollowsState = {
   leagues: Set<string>;
   teams: Set<string>;
@@ -26,28 +28,31 @@ const FollowsContext = createContext<FollowsState>({
 export function FollowsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
-  const [leagues, setLeagues] = useState<Set<string>>(new Set());
-  const [teams, setTeams] = useState<Set<string>>(new Set());
-  const [players, setPlayers] = useState<Set<string>>(new Set());
+  // 記下資料屬於哪個帳號；登出或換帳號時，舊帳號的追蹤不會被顯示
+  const [owner, setOwner] = useState<string | undefined>(undefined);
+  const [rawLeagues, setLeagues] = useState<Set<string>>(EMPTY);
+  const [rawTeams, setTeams] = useState<Set<string>>(EMPTY);
+  const [rawPlayers, setPlayers] = useState<Set<string>>(EMPTY);
+  const mine = userId !== undefined && owner === userId;
+  const leagues = mine ? rawLeagues : EMPTY;
+  const teams = mine ? rawTeams : EMPTY;
+  const players = mine ? rawPlayers : EMPTY;
 
   useEffect(() => {
-    if (!userId) {
-      setLeagues(new Set());
-      setTeams(new Set());
-      setPlayers(new Set());
-      return;
-    }
-    supabase
-      .from('player_follows')
-      .select('player_id')
-      .then(({ data }) => setPlayers(new Set((data ?? []).map((f) => f.player_id as string))));
-    supabase
-      .from('follows')
-      .select('league_id, team_id')
-      .then(({ data }) => {
-        setLeagues(new Set((data ?? []).flatMap((f) => (f.league_id ? [f.league_id as string] : []))));
-        setTeams(new Set((data ?? []).flatMap((f) => (f.team_id ? [f.team_id as string] : []))));
-      });
+    if (!userId) return;
+    let live = true;
+    Promise.all([supabase.from('player_follows').select('player_id'), supabase.from('follows').select('league_id, team_id')]).then(
+      ([p, f]) => {
+        if (!live) return;
+        setPlayers(new Set((p.data ?? []).map((x) => x.player_id as string)));
+        setLeagues(new Set((f.data ?? []).flatMap((x) => (x.league_id ? [x.league_id as string] : []))));
+        setTeams(new Set((f.data ?? []).flatMap((x) => (x.team_id ? [x.team_id as string] : []))));
+        setOwner(userId);
+      },
+    );
+    return () => {
+      live = false;
+    };
   }, [userId]);
 
   const toggle = useCallback(
@@ -80,7 +85,8 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
       } else {
         next.add(id);
         update(next);
-        await supabase.from('follows').insert(kind === 'league' ? { league_id: id } : { team_id: id });
+        const { error } = await supabase.from('follows').insert(kind === 'league' ? { league_id: id } : { team_id: id });
+        if (error) update(set);
       }
     },
     [userId, leagues, teams, players],

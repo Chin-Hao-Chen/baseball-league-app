@@ -217,7 +217,8 @@ export function useScorer(ctx: GameContext, userId: string) {
         }
         synced = applyOps(synced, [o]);
         setServer(synced);
-        await persist(opsRef.current.slice(1));
+        // 上傳途中可能按了復原而改動佇列，所以用物件本身移除，不用位置
+        await persist(opsRef.current.filter((x) => x !== o));
       }
       await AsyncStorage.setItem(cacheKey(gameId), JSON.stringify(synced));
       const s = replay(ctx.lineups, ctx.innings, synced);
@@ -252,7 +253,9 @@ export function useScorer(ctx: GameContext, userId: string) {
     const last = events.at(-1);
     if (!last) return;
     const pending = opsRef.current.findIndex((o) => o.op === 'ins' && o.seq === last.seq);
-    if (pending >= 0) await persist(opsRef.current.filter((_, i) => i !== pending));
+    // 第一筆可能正在上傳，伺服器可能已經收到：改成排一筆刪除，而不是直接拿掉
+    const inFlight = pending === 0 && flushing.current;
+    if (pending >= 0 && !inFlight) await persist(opsRef.current.filter((_, i) => i !== pending));
     else await persist([...opsRef.current, { op: 'del', seq: last.seq }]);
   }, [events, persist]);
 
@@ -282,7 +285,9 @@ export function useGameFeed(gameId: string) {
   }, [gameId]);
 
   useEffect(() => {
-    load();
+    loadGameContext(gameId)
+      .then(setCtx)
+      .catch(() => {});
     const channel = supabase
       .channel(`game-${gameId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` }, () => load())

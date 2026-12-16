@@ -10,7 +10,7 @@ t() { # who expect(ok|fail|value) sql [desc]
   if [[ $exp == ok && $err == 0 ]] || [[ $exp == fail && $err != 0 ]] || [[ $exp != ok && $exp != fail && "$out" == "$exp" ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL [$who expect $exp] $sql => $out"; fi
 }
 G1=60000000-0000-0000-0000-000000000001; G2=60000000-0000-0000-0000-000000000002
-L=10000000-0000-0000-0000-000000000001; C1=20000000-0000-0000-0000-000000000001; T1=30000000-0000-0000-0000-000000000001; T3=30000000-0000-0000-0000-000000000003
+T2=30000000-0000-0000-0000-000000000002; L=10000000-0000-0000-0000-000000000001; C1=20000000-0000-0000-0000-000000000001; T1=30000000-0000-0000-0000-000000000001; T3=30000000-0000-0000-0000-000000000003
 # private league visibility
 t fan 0 "select count(*) from leagues"
 t ls 1 "select count(*) from leagues"
@@ -87,11 +87,57 @@ t cs ok "select start_game('$G2'); insert into game_lineups (game_id, side, play
 t lo 0 "select add_game_guest('$G2','home','Guest A'); delete from games where id='$G2'; select count(*) from players where guest_game_id is not null"
 t co fail "insert into teams (id, club_id, name, is_external) values ('$TX','$C1','Ext',true); insert into competition_entries (competition_id, team_id) values ('$CP','$TX')"
 t co ok "insert into teams (id, club_id, name) values ('$TX','$C1','Own'); insert into competition_entries (competition_id, team_id) values ('$CP','$TX')"
-t co ok "update players set user_id='00000000-0000-0000-0000-000000000011' where id='$P1'"
-t co fail "update players set user_id='00000000-0000-0000-0000-000000000011' where id in ('$P1','$P2')"
-$P -c "update players set user_id='00000000-0000-0000-0000-000000000011' where id='$P1'"
-t c2 ok "insert into players (club_id, first_name, last_name, user_id) values ('20000000-0000-0000-0000-000000000002','F','Two','00000000-0000-0000-0000-000000000011')"
-t c2 fail "insert into players (club_id, first_name, last_name, user_id) values ('20000000-0000-0000-0000-000000000002','F','Two','00000000-0000-0000-0000-000000000011'),('20000000-0000-0000-0000-000000000002','F','Three','00000000-0000-0000-0000-000000000011')"
+# 一個帳號在每個俱樂部最多一個球員檔案（由確認連結的函式寫入，這裡用超級使用者模擬）
+FAN=00000000-0000-0000-0000-000000000011; C2=20000000-0000-0000-0000-000000000002
+s() { # expect sql：以超級使用者在交易裡執行後回滾
+  local exp=$1 sql=$2
+  out=$($P -c "begin; $sql; rollback;" 2>&1)
+  err=$(echo "$out" | grep -c ERROR); [[ $err == 0 ]] && out=$(echo "$out" | tail -1)
+  if [[ $exp == ok && $err == 0 ]] || [[ $exp == fail && $err != 0 ]] || [[ $exp != ok && $exp != fail && "$out" == "$exp" ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL [super expect $exp] $sql => $out"; fi
+}
+s fail "update players set user_id='$FAN' where id in ('$P1','$P2')"
+s ok "update players set user_id='$FAN' where id='$P1'; insert into players (club_id, first_name, last_name, user_id) values ('$C2','F','Two','$FAN')"
+# 審查修正：俱樂部不能替別人連結帳號（只能解除連結）
+t co fail "update players set user_id='$FAN' where id='$P1'"
+t co fail "insert into players (club_id, first_name, last_name, user_id) values ('$C1','F','X','$FAN')"
+$P -c "update players set user_id='$FAN' where id='$P1'"
+t co 1 "with u as (update players set user_id=null where id='$P1' returning 1) select count(*) from u"
+t ca 1 "with u as (update players set first_name='Q' where id='$P1' returning 1) select count(*) from u"
 $P -c "update players set user_id=null where id='$P1'"
+# 審查修正：記分員不能直接改比賽（只能透過 update_live、finish_game）
+t c2 0 "select start_game('$G2'); with u as (update games set home_score=30 where id='$G2' returning 1) select count(*) from u"
+t c2 0 "select start_game('$G2'); with u as (update games set competition_id=null, friendly_club_id='$C2' where id='$G2' returning 1) select count(*) from u"
+t cs ok "select start_game('$G2'); select update_live('$G2',3,4,'{}'); select finish_game('$G2',3,4,'{}')"
+# 審查修正：追蹤不公開的聯盟要先看得到；不公開聯盟的比賽不推播給追蹤者
+t fan fail "insert into follows (league_id) values ('$L')"
+t cs ok "insert into follows (league_id) values ('$L')"
+t fan ok "insert into follows (team_id) values ('$T1')"
+s 0 "insert into follows (user_id, team_id) values ('$FAN','$T1'); select count(*) from private.game_audience((select g from games g where id='$G2')) a where a='$FAN'"
+s 1 "update leagues set is_public=true; insert into follows (user_id, team_id) values ('$FAN','$T1'); select count(*) from private.game_audience((select g from games g where id='$G2')) a where a='$FAN'"
+# 審查修正：結束的比賽只有聯盟管理員能改出賽名單；名單上的球員必須屬於那一隊
+t cs 0 "with d as (delete from game_lineups where game_id='$G1' returning 1) select count(*) from d"
+t la 1 "with d as (delete from game_lineups where game_id='$G1' returning 1) select count(*) from d"
+t cs fail "select start_game('$G2'); insert into game_lineups (game_id, side, player_id) values ('$G2','away','$P1')"
+t cs ok "select start_game('$G2'); insert into game_lineups (game_id, side, player_id) values ('$G2','home','$P1')"
+t cs ok "select start_game('$G2'); select add_game_guest('$G2','away','Guest Z'); insert into game_lineups (game_id, side, player_id) select '$G2','away',id from players where first_name='Guest Z'"
+# 審查修正：不能把關聯欄位改到別的俱樂部、球隊
+t lo fail "insert into clubs (id, owner_id, name) values ('20000000-0000-0000-0000-000000000009', auth.uid(), 'C9'); update league_clubs set club_id='20000000-0000-0000-0000-000000000009' where club_id='$C1'"
+t lo 1 "with u as (update league_clubs set status='removed' where club_id='$C1' returning 1) select count(*) from u"
+$P -c "insert into competition_entries (competition_id, team_id) values ('$CP','$T1')"
+t lo fail "update competition_entries set team_id='$T3' where team_id='$T1'"
+t lo 1 "with u as (update competition_entries set status='approved' where team_id='$T1' returning 1) select count(*) from u"
+# 審查修正：聯賽比賽的兩隊必須是已核准報名的球隊
+t la fail "insert into games (competition_id, home_team_id, away_team_id, scheduled_at) values ('$CP','$T1','$T3',now())"
+$P -c "insert into competition_entries (competition_id, team_id, status) values ('$CP','$T2','approved'); update competition_entries set status='approved' where team_id='$T1'"
+t la ok "insert into games (competition_id, home_team_id, away_team_id, scheduled_at) values ('$CP','$T1','30000000-0000-0000-0000-000000000002',now())"
+t la fail "update games set home_team_id='$T3' where id='$G2'"
+$P -c "delete from competition_entries"
+# 審查修正：刪除球隊不會刪掉別的俱樂部有紀錄的友誼賽
+$P -c "insert into teams (id, club_id, name) values ('30000000-0000-0000-0000-000000000004','$C2','T4'),('30000000-0000-0000-0000-000000000005','$C2','T5'); insert into games (id, competition_id, friendly_club_id, home_team_id, away_team_id, scheduled_at, status) values ('60000000-0000-0000-0000-000000000008', null, '$C1', '$T3', '30000000-0000-0000-0000-000000000004', now(), 'final'),('60000000-0000-0000-0000-000000000009', null, '$C1', '$T3', '30000000-0000-0000-0000-000000000005', now(), 'scheduled')"
+t c2 fail "delete from teams where id='30000000-0000-0000-0000-000000000004'"
+t c2 1 "with d as (delete from teams where id='30000000-0000-0000-0000-000000000005' returning 1) select count(*) from d"
+$P -c "delete from games where id in ('60000000-0000-0000-0000-000000000008','60000000-0000-0000-0000-000000000009'); delete from teams where id in ('30000000-0000-0000-0000-000000000004','30000000-0000-0000-0000-000000000005')"
+# 審查修正：set_org_member 不能用來查 Email 有沒有註冊
+t fan ok "do \$\$ begin perform set_org_member('league','$L','nobody@x.com','scorer'); exception when others then if sqlerrm <> 'not allowed' then raise; end if; end \$\$"
 echo "pass=$pass fail=$fail"
 [[ $fail == 0 ]]
