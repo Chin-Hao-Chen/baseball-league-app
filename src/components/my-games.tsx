@@ -29,7 +29,7 @@ export function MyGames({ limit = 30 }: { limit?: number }) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const people: Person[] = [
-    ...(roles.player ? [{ id: roles.player.id, name: `${roles.player.first_name} ${roles.player.last_name}` }] : []),
+    ...roles.players.map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name}` })),
     ...roles.children.map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name}` })),
   ];
   const ids = people.map((p) => p.id);

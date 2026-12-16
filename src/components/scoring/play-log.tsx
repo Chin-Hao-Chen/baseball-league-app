@@ -12,7 +12,7 @@ export function useLogText(players: Record<string, RosterPlayer>) {
   return (e: LogEntry): string => {
     const name = (id: string | null) => playerLabel(players, id);
     if (e.kind === 'side') return `— ${t('score.sideRetired')} —`;
-    if (e.kind === 'end') return `— ${t('score.ended', { away: e.away, home: e.home })} —`;
+    if (e.kind === 'end') return `— ${t('score.ended', { away: e.away, home: e.home })}${e.reason ? ` · ${t(`sandlot.end.${e.reason}`)}` : ''} —`;
     if (e.kind === 'play') {
       const half = t(e.top ? 'score.top' : 'score.bottom', { n: e.inning });
       const runs = e.runs ? `（${t('score.runs', { n: e.runs })}）` : '';

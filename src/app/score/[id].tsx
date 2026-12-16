@@ -63,7 +63,7 @@ export default function ScoreScreen() {
           <Button label={t('score.resume')} onPress={takeOver} busy={busy} />
         </Card>
       ) : null}
-      {ctx && ctx.lineups && me && ctx.game.status === 'live' && !lockedByOther ? <Scorer ctx={ctx} userId={me} /> : null}
+      {ctx && ctx.lineups && me && ctx.game.status === 'live' && !lockedByOther ? <Scorer ctx={ctx} userId={me} onReload={reload} /> : null}
     </Screen>
   );
 }

@@ -55,11 +55,12 @@ export default function ProfileScreen() {
         </View>
       </Card>
       <ManageSection />
-      {roles.player ? (
-        <TransferRequest playerId={roles.player.id} fromClubId={roles.player.club_id} />
-      ) : invites.length > 0 ? (
+      {roles.players.map((p) => (
+        <TransferRequest key={p.id} playerId={p.id} fromClubId={p.club_id} clubName={roles.players.length > 1 ? p.club?.name : undefined} />
+      ))}
+      {invites.length > 0 ? (
         <Section title={t('profile.claim')}>
-          <PlayerLink />
+          <PlayerLink showLinked={false} />
         </Section>
       ) : null}
       {roles.children.length > 0 || guardianInvites.length > 0 ? (
@@ -68,8 +69,8 @@ export default function ProfileScreen() {
         </Section>
       ) : null}
       <Section title={t('profile.settings')}>
-      {!roles.player && invites.length === 0 ? (
-        <AddPanel label={t('profile.claim')}>{() => <PlayerLink />}</AddPanel>
+      {invites.length === 0 ? (
+        <AddPanel label={roles.players.length ? t('sandlot.linkAnotherTitle') : t('profile.claim')}>{() => <PlayerLink showLinked={false} />}</AddPanel>
       ) : null}
       <ListItem
         href="/welcome"
@@ -90,7 +91,7 @@ export default function ProfileScreen() {
 type Transfer = { id: string; status: string; to_club: { name: string } | null };
 
 // 球員申請轉到另一個俱樂部，由新俱樂部核准
-function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubId: string }) {
+function TransferRequest({ playerId, fromClubId, clubName }: { playerId: string; fromClubId: string; clubName?: string }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ id: string; name: string }[]>([]);
@@ -123,7 +124,7 @@ function TransferRequest({ playerId, fromClubId }: { playerId: string; fromClubI
 
   const current = pending?.[0];
   return (
-    <Section title={t('profile.transfer')}>
+    <Section title={clubName ? `${t('profile.transfer')} · ${clubName}` : t('profile.transfer')}>
       <Card>
         {current ? (
           <>

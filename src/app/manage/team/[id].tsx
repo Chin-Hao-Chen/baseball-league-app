@@ -50,7 +50,7 @@ export default function ManageTeamScreen() {
         .single(),
     );
     const clubPlayers = await must<Data['clubPlayers']>(
-      supabase.from('players').select('id, first_name, last_name, archived_at').eq('club_id', team.club_id).order('last_name'),
+      supabase.from('players').select('id, first_name, last_name, archived_at').eq('club_id', team.club_id).is('guest_game_id', null).order('last_name'),
     );
     return { team, clubPlayers };
   }, [id]);

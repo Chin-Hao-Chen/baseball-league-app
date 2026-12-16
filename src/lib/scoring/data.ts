@@ -12,10 +12,11 @@ import {
   type Side,
   type StoredEvent,
 } from '@/lib/scoring/engine';
+import { resolveRules, type GameRules, type RulesJson } from '@/lib/scoring/rules';
 import { supabase } from '@/lib/supabase';
 import { must } from '@/lib/use-load';
 
-export type RosterPlayer = { id: string; name: string; number: string | null; positions: string[] };
+export type RosterPlayer = { id: string; name: string; number: string | null; positions: string[]; guest?: boolean };
 export type ScoreGame = {
   id: string;
   status: string;
@@ -25,18 +26,22 @@ export type ScoreGame = {
   home_score: number;
   away_score: number;
   live_state: unknown;
+  competition_id: string | null;
+  rules: RulesJson | null;
   home: { name: string } | null;
   away: { name: string } | null;
-  competition: { rules: { innings?: number } | null } | null;
+  competition: { rules: RulesJson | null } | null;
 };
 export type LineupRow = { side: 'home' | 'away'; player_id: string; batting_order: number | null; position: string | null; is_starter: boolean };
 export type GameContext = {
   game: ScoreGame;
+  rules: GameRules;
   innings: number;
   rosters: [RosterPlayer[], RosterPlayer[]];
   players: Record<string, RosterPlayer>;
   lineups: [LineupInput, LineupInput] | null;
   events: StoredEvent[];
+  going: string[]; // 回覆「會到」的球員，排打序時優先
 };
 
 type RosterRow = { jersey_number: string | null; player: { id: string; first_name: string; last_name: string; positions: string[] | null; archived_at: string | null } | null };
@@ -57,6 +62,21 @@ async function roster(teamId: string): Promise<RosterPlayer[]> {
     }))
     .sort(byNumber);
 }
+
+type GuestRow = { id: string; first_name: string; guest_team_id: string; guest_number: string | null };
+
+// 這場比賽的客串球員（只屬於這一場，不在球隊名單裡）
+async function guests(gameId: string): Promise<GuestRow[]> {
+  return must<GuestRow[]>(supabase.from('players').select('id, first_name, guest_team_id, guest_number').eq('guest_game_id', gameId).order('created_at'));
+}
+
+export const guestPlayer = (g: { id: string; first_name: string; guest_number: string | null }): RosterPlayer => ({
+  id: g.id,
+  name: g.first_name,
+  number: g.guest_number,
+  positions: [],
+  guest: true,
+});
 
 // game_lineups 的資料列 → 引擎用的先發名單；沒有資料就是還沒做賽前確認
 export function lineupsFromRows(rows: LineupRow[]): [LineupInput, LineupInput] | null {
@@ -83,26 +103,34 @@ export async function loadGameContext(gameId: string): Promise<GameContext> {
     supabase
       .from('games')
       .select(
-        'id, status, scorer_user_id, home_team_id, away_team_id, home_score, away_score, live_state, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name), competition:competitions(rules)',
+        'id, status, scorer_user_id, home_team_id, away_team_id, home_score, away_score, live_state, competition_id, rules, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name), competition:competitions(rules)',
       )
       .eq('id', gameId)
       .single(),
   );
-  const [away, home, lineupRows, eventRows] = await Promise.all([
+  const [awayRoster, homeRoster, guestRows, going, lineupRows, eventRows] = await Promise.all([
     roster(game.away_team_id),
     roster(game.home_team_id),
+    guests(gameId),
+    // 看不到出勤（沒有權限）時就是空的，照背號排
+    supabase.from('game_attendance').select('player_id').eq('game_id', gameId).eq('status', 'yes').then((r) => ((r.data ?? []) as { player_id: string }[]).map((x) => x.player_id)),
     must<LineupRow[]>(supabase.from('game_lineups').select('side, player_id, batting_order, position, is_starter').eq('game_id', gameId)),
     must<EventRow[]>(supabase.from('game_events').select('seq, payload').eq('game_id', gameId).order('seq')),
   ]);
+  const away = [...awayRoster, ...guestRows.filter((g) => g.guest_team_id === game.away_team_id).map(guestPlayer)];
+  const home = [...homeRoster, ...guestRows.filter((g) => g.guest_team_id === game.home_team_id).map(guestPlayer)];
   const players: Record<string, RosterPlayer> = {};
   for (const p of [...away, ...home]) players[p.id] = p;
+  const rules = resolveRules(game.rules, game.competition?.rules);
   return {
     game,
-    innings: game.competition?.rules?.innings ?? 9,
+    rules,
+    innings: rules.innings,
     rosters: [away, home],
     players,
     lineups: lineupsFromRows(lineupRows),
     events: eventRows.map((r) => ({ seq: r.seq, ev: r.payload })),
+    going,
   };
 }
 
@@ -277,8 +305,16 @@ export const battingName = (ctx: GameContext, s: GameState) => sideName(ctx, bat
 
 // ───────────── 數據：把多場比賽重播後累計 ─────────────
 
-// 友誼賽（competition_id 為空）不計入個人數據
-type StatGameRow = { id: string; status: string; home_team_id: string; away_team_id: string; competition: { rules: { innings?: number } | null } | null };
+// 聯賽比賽一律計入個人數據；友誼賽看建立時的設定（counts_for_stats）
+type StatGameRow = {
+  id: string;
+  status: string;
+  home_team_id: string;
+  away_team_id: string;
+  competition_id: string | null;
+  rules: RulesJson | null;
+  competition: { rules: RulesJson | null } | null;
+};
 export type StatsBundle = {
   games: import('@/lib/scoring/stats').ScoredGame[];
   names: Record<string, string>;
@@ -297,7 +333,14 @@ export async function loadScoredGames(filter: { competitionId: string } | { play
   }
   if (!ids.length) return { games: [], names: {}, teamNames: {}, teamGames: {} };
   const [games, lineupRows, eventRows] = await Promise.all([
-    must<StatGameRow[]>(supabase.from('games').select('id, status, home_team_id, away_team_id, competition:competitions(rules)').in('id', ids).in('status', ['live', 'final']).not('competition_id', 'is', null)),
+    must<StatGameRow[]>(
+      supabase
+        .from('games')
+        .select('id, status, home_team_id, away_team_id, competition_id, rules, competition:competitions(rules)')
+        .in('id', ids)
+        .in('status', ['live', 'final'])
+        .eq('counts_for_stats', true),
+    ),
     must<(LineupRow & { game_id: string })[]>(supabase.from('game_lineups').select('game_id, side, player_id, batting_order, position, is_starter').in('game_id', ids)),
     must<(EventRow & { game_id: string })[]>(supabase.from('game_events').select('game_id, seq, payload').in('game_id', ids).order('seq')),
   ]);
@@ -305,7 +348,8 @@ export async function loadScoredGames(filter: { competitionId: string } | { play
     const lu = lineupsFromRows(lineupRows.filter((r) => r.game_id === g.id));
     if (!lu) return [];
     const ev = eventRows.filter((r) => r.game_id === g.id).map((r) => ({ seq: r.seq, ev: r.payload }));
-    return [{ id: g.id, teams: [g.away_team_id, g.home_team_id] as [string, string], state: replay(lu, g.competition?.rules?.innings ?? 9, ev), final: g.status === 'final' }];
+    const innings = resolveRules(g.rules, g.competition?.rules).innings;
+    return [{ id: g.id, teams: [g.away_team_id, g.home_team_id] as [string, string], state: replay(lu, innings, ev), final: g.status === 'final', friendly: g.competition_id === null }];
   });
   const playerIds = [...new Set(lineupRows.map((r) => r.player_id))];
   const teamIds = [...new Set(games.flatMap((g) => [g.home_team_id, g.away_team_id]))];
@@ -317,7 +361,7 @@ export async function loadScoredGames(filter: { competitionId: string } | { play
   for (const g of scored) if (g.final) for (const t of g.teams) teamGames[t] = (teamGames[t] ?? 0) + 1;
   return {
     games: scored,
-    names: Object.fromEntries(players.map((p) => [p.id, `${p.first_name} ${p.last_name}`])),
+    names: Object.fromEntries(players.map((p) => [p.id, `${p.first_name} ${p.last_name}`.trim()])),
     teamNames: Object.fromEntries(teams.map((t) => [t.id, t.name])),
     teamGames,
   };

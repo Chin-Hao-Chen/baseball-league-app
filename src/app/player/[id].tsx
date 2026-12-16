@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FollowButton } from '@/components/follow-button';
 import { MediaPicker } from '@/components/media-picker';
 import { ThemedText } from '@/components/themed-text';
-import { Card, EmptyState, ErrorText, Screen, Section, TeamBadge } from '@/components/ui';
+import { Card, EmptyState, ErrorText, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { Line, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
@@ -21,18 +22,24 @@ export default function PlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const { roles } = useAuth();
-  const { data, error, reload } = useLoad(async () => {
+  // 草野球大多打友誼賽：成績可以分開看聯賽、友誼賽或全部
+  const [scope, setScope] = useState<'all' | 'league' | 'friendly'>('all');
+  const { data: loaded, error, reload } = useLoad(async () => {
     const [player, bundle] = await Promise.all([
       must<Player>(supabase.from('players').select('id, club_id, first_name, last_name, bats, throws, positions, photo_url, club:clubs(name)').eq('id', id).single()),
       loadScoredGames({ playerId: id }),
     ]);
-    const mine = aggregate(bundle.games).get(id);
-    return { player, bat: mine?.bat ?? emptyBatting(), pit: mine?.pit ?? emptyPitching() };
+    return { player, games: bundle.games };
   }, [id]);
 
-  if (!data) return <Screen><ErrorText message={error} /></Screen>;
-  const { player: p, bat: b, pit: q } = data;
-  const name = `${p.first_name} ${p.last_name}`;
+  if (!loaded) return <Screen><ErrorText message={error} /></Screen>;
+  const games = loaded.games.filter((g) => scope === 'all' || (scope === 'friendly') === Boolean(g.friendly));
+  const mixed = loaded.games.some((g) => g.friendly) && loaded.games.some((g) => !g.friendly);
+  const mine = aggregate(games).get(id);
+  const { player: p } = loaded;
+  const b = mine?.bat ?? emptyBatting();
+  const q = mine?.pit ?? emptyPitching();
+  const name = `${p.first_name} ${p.last_name}`.trim();
   const hasBat = b.pa > 0 || b.r > 0 || b.sb > 0;
   const hasPit = q.bf > 0 || q.o > 0;
   const sub = [p.club?.name, p.positions.map((x) => t(`score.pos.${x}`)).join(' · '), [p.bats, p.throws].filter(Boolean).join('/')].filter(Boolean).join(' · ');
@@ -58,6 +65,17 @@ export default function PlayerScreen() {
         <Section title={t('tools.photo')}>
           <MediaPicker kind="players" id={p.id} name={name} url={p.photo_url} onChange={reload} />
         </Section>
+      ) : null}
+      {mixed ? (
+        <Segmented
+          options={[
+            { value: 'all', label: t('sandlot.scopeAll') },
+            { value: 'league', label: t('sandlot.scopeLeague') },
+            { value: 'friendly', label: t('sandlot.scopeFriendly') },
+          ]}
+          value={scope}
+          onChange={(v) => setScope(v as typeof scope)}
+        />
       ) : null}
       {!hasBat && !hasPit ? <EmptyState icon="stats-chart-outline" text={t('player.noStats')} /> : null}
       {hasBat ? (

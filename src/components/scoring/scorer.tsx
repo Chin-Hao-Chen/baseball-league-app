@@ -4,6 +4,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CountDots, Diamond, LineScore } from '@/components/scoring/board';
+import { useRulesSummary } from '@/components/rules-editor';
+import { GuestAdd } from '@/components/scoring/guest-add';
 import { PlayLog } from '@/components/scoring/play-log';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Section, Segmented } from '@/components/ui';
@@ -15,6 +17,7 @@ import {
   battingSide,
   currentBatter,
   defaultPlay,
+  END_REASONS,
   fieldingSide,
   HITS,
   movesValid,
@@ -31,7 +34,7 @@ import {
 } from '@/lib/scoring/engine';
 
 type Draft = { k: PlayKey; batter: number | null; runners: RunnerMove[] };
-type SubMode = 'pit' | 'def' | 'ph' | 'pr';
+type SubMode = 'pit' | 'def' | 'ph' | 'pr' | 'end';
 
 // 投手今天的成績
 export function pitcherLine(s: GameState, pid: string | null) {
@@ -80,9 +83,10 @@ export function StatCells({ cells }: { cells: [string, string | number][] }) {
 }
 
 // 記分畫面（草野球的操作流程）
-export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
+export function Scorer({ ctx, userId, onReload }: { ctx: GameContext; userId: string; onReload: () => void }) {
   const { t } = useI18n();
   const theme = useTheme();
+  const summary = useRulesSummary();
   const sc = useScorer(ctx, userId);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sub, setSub] = useState<SubMode | null>(null);
@@ -101,7 +105,11 @@ export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
   const bl = batterLine(s, batter);
   const runners = s.bases.filter((b) => b !== null).length;
   const team = (side: Side) => s.teams[side];
-  const bench = (side: Side) => team(side).lu.slice(9).filter((id) => !team(side).gone.includes(id) && !(team(side).dh && id === team(side).pit));
+  // 替補：還沒上場的人；允許再上場時，被換下的人也可以再用
+  const bench = (side: Side) => {
+    const tm = team(side);
+    return tm.lu.slice(tm.n).filter((id) => (ctx.rules.reentry || !tm.gone.includes(id)) && !(tm.dh && id === tm.pit));
+  };
 
   const press = (k: PlayKey) => {
     const d = defaultPlay(s, k);
@@ -161,6 +169,11 @@ export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
         <ThemedText type="smallBold" themeColor="textSecondary">
           {s.over ? t('gameStatus.final') : t(s.top ? 'score.top' : 'score.bottom', { n: s.inning })}
         </ThemedText>
+        {ctx.rules.timeLimit || ctx.rules.innings !== 9 ? (
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+            · {summary(ctx.rules)}
+          </ThemedText>
+        ) : null}
         {sc.pending ? (
           <ThemedText type="small" style={{ color: sc.offline ? theme.accent : theme.textSecondary, flex: 1, textAlign: 'right' }}>
             {sc.offline ? t('score.offline', { n: sc.pending }) : t('score.syncing')}
@@ -171,6 +184,12 @@ export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
       {s.over ? (
         <Card>
           <ThemedText type="smallBold">{t('score.gameOver')}</ThemedText>
+          {s.endReason ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {t(`sandlot.end.${s.endReason}`)}
+              {s.score[0] === s.score[1] ? ` · ${t('sandlot.tie')}` : ''}
+            </ThemedText>
+          ) : null}
           <ErrorText message={error} />
           <Button label={t('score.finish')} icon="checkmark" onPress={finish} busy={busy} />
           <Button label={t('score.undo')} icon="arrow-undo" variant="secondary" onPress={sc.undo} />
@@ -239,6 +258,7 @@ export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
           {group(t('score.onBase'), PLAY_GROUPS.onbase, '#8A8F98')}
           {group(t('score.running'), PLAY_GROUPS.run, '#3B82C4')}
           <Button label={t('score.undo')} icon="arrow-undo" variant="secondary" onPress={sc.undo} disabled={!sc.canUndo} />
+          <Button label={t('sandlot.endEarly')} icon="flag-outline" variant="ghost" onPress={() => setSub('end')} />
         </>
       )}
 
@@ -250,7 +270,7 @@ export function Scorer({ ctx, userId }: { ctx: GameContext; userId: string }) {
         sc.push({ t: 'play', k: d.k, batter: d.batter, runners: d.runners });
         setDraft(null);
       }} />
-      <SubSheet mode={sub} state={s} ctx={ctx} bench={bench} onClose={() => setSub(null)} push={(ev) => sc.push(ev)} />
+      <SubSheet mode={sub} state={s} ctx={ctx} bench={bench} onClose={() => setSub(null)} push={(ev) => sc.push(ev)} onReload={onReload} />
     </>
   );
 }
@@ -313,7 +333,23 @@ function RunnerSheet({ draft, state, ctx, onChange, onConfirm }: { draft: Draft 
 type Push = Parameters<ReturnType<typeof useScorer>['push']>[0];
 
 // 換投、守備調度、代打、代跑
-function SubSheet({ mode, state, ctx, bench, onClose, push }: { mode: SubMode | null; state: GameState; ctx: GameContext; bench: (s: Side) => string[]; onClose: () => void; push: (ev: Push) => void }) {
+function SubSheet({
+  mode,
+  state,
+  ctx,
+  bench,
+  onClose,
+  push,
+  onReload,
+}: {
+  mode: SubMode | null;
+  state: GameState;
+  ctx: GameContext;
+  bench: (s: Side) => string[];
+  onClose: () => void;
+  push: (ev: Push) => void;
+  onReload: () => void;
+}) {
   const { t } = useI18n();
   const theme = useTheme();
   const [editing, setEditing] = useState<string | null>(null);
@@ -332,11 +368,31 @@ function SubSheet({ mode, state, ctx, bench, onClose, push }: { mode: SubMode | 
       {text}
     </ThemedText>
   );
+  // 比賽中途來的人：加成客串球員，直接放進替補
+  const guest = <GuestAdd gameId={ctx.game.id} side={side === 0 ? 'away' : 'home'} onAdded={onReload} />;
+
+  if (mode === 'end') {
+    return (
+      <Sheet visible title={t('sandlot.endEarly')} hint={t('sandlot.endHint')} onClose={close}>
+        <Segmented
+          wrap
+          options={END_REASONS.map((r) => ({ value: r, label: t(`sandlot.end.${r}`) }))}
+          value={null}
+          onChange={(reason) => {
+            push({ t: 'end', reason });
+            close();
+          }}
+        />
+        <Button label={t('score.cancel')} variant="secondary" onPress={close} />
+      </Sheet>
+    );
+  }
 
   if (mode === 'ph') {
     return (
       <Sheet visible title={t('score.pinchHit')} hint={`${label(tm.lu[state.idx[side]])} → ${t('score.pickSub')}`} onClose={close}>
         {bn.length ? <Segmented wrap options={opts(bn)} value={null} onChange={(id) => { push({ t: 'sub', kind: 'ph', side, slot: state.idx[side], pid: id }); close(); }} /> : empty(t('score.noBench'))}
+        {guest}
         <Button label={t('score.done')} variant="secondary" onPress={close} />
       </Sheet>
     );
@@ -359,19 +415,20 @@ function SubSheet({ mode, state, ctx, bench, onClose, push }: { mode: SubMode | 
   }
   if (mode === 'pit') {
     const current = pitcherOf(state, side);
-    const candidates = tm.lu.filter((id) => id !== current && !tm.gone.includes(id) && !(tm.dh && tm.lu.indexOf(id) < 9));
+    const candidates = tm.lu.filter((id) => id !== current && (ctx.rules.reentry || !tm.gone.includes(id)) && !(tm.dh && tm.lu.indexOf(id) < tm.n));
     return (
       <Sheet visible title={t('score.changePitcher')} hint={t('score.pickPitcher')} onClose={close}>
         {candidates.length ? <Segmented wrap options={opts(candidates)} value={null} onChange={(id) => { push({ t: 'sub', kind: 'pit', side, pid: id }); close(); }} /> : empty(t('score.noBench'))}
+        {guest}
         <Button label={t('score.done')} variant="secondary" onPress={close} />
       </Sheet>
     );
   }
-  const starters = tm.lu.slice(0, 9);
+  const starters = tm.lu.slice(0, tm.n);
   return (
     <Sheet visible title={t('score.defense')} hint={t('score.pickPosition')} onClose={close}>
       {starters.map((id, n) => (
-        <View key={id} style={[{ gap: 8, paddingVertical: 8 }, n < 8 && { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
+        <View key={id} style={[{ gap: 8, paddingVertical: 8 }, n < starters.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
           <View style={styles.row}>
             <ThemedText type="smallBold" style={{ flex: 1 }} numberOfLines={1}>
               {n + 1}. {label(id)}
@@ -388,6 +445,7 @@ function SubSheet({ mode, state, ctx, bench, onClose, push }: { mode: SubMode | 
           ) : null}
         </View>
       ))}
+      {guest}
       <Button label={t('score.done')} variant="secondary" onPress={close} />
     </Sheet>
   );
