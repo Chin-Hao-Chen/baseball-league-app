@@ -7,7 +7,7 @@ export type Pitching = { g: number; o: number; h: number; hr: number; bb: number
 export const emptyBatting = (): Batting => ({ g: 0, pa: 0, ab: 0, h: 0, b1: 0, b2: 0, b3: 0, hr: 0, bb: 0, hbp: 0, k: 0, sf: 0, rbi: 0, r: 0, sb: 0, cs: 0 });
 export const emptyPitching = (): Pitching => ({ g: 0, o: 0, h: 0, hr: 0, bb: 0, hbp: 0, k: 0, r: 0, er: 0, bf: 0, w: 0, l: 0, sv: 0, hd: 0, np: 0 });
 
-export type ScoredGame = { id: string; teams: [string, string]; state: GameState; final: boolean };
+export type ScoredGame = { id: string; teams: [string, string]; state: GameState; final: boolean; friendly?: boolean };
 
 // 勝投：勝隊最後一次取得領先時的己方投手；敗投是當時對方的投手
 export function decisions(s: GameState): { w: string | null; l: string | null } | null {

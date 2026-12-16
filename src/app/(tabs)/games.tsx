@@ -20,7 +20,7 @@ export default function GamesScreen() {
   const follows = useFollows();
   const [scope, setScope] = useState<Scope>(session ? 'mine' : 'all');
   const [when, setWhen] = useState<When>('upcoming');
-  const key = [scope, when, roles.player?.id, ...roles.children.map((c) => c.id), ...follows.leagues, ...follows.teams].join(',');
+  const key = [scope, when, ...roles.players.map((p) => p.id), ...roles.children.map((c) => c.id), ...follows.leagues, ...follows.teams].join(',');
 
   const { data, error } = useLoad(async () => {
     let query = supabase.from('games').select(gameSelect).limit(50);

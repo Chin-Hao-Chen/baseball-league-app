@@ -17,7 +17,7 @@ export function GameAttendance({ gameId, homeTeamId, awayTeamId }: { gameId: str
   const theme = useTheme();
   const { session, roles } = useAuth();
   const people = [
-    ...(roles.player ? [{ id: roles.player.id, name: `${roles.player.first_name} ${roles.player.last_name}` }] : []),
+    ...roles.players.map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name}` })),
     ...roles.children.map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name}` })),
   ];
   const ids = people.map((p) => p.id);

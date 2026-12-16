@@ -19,14 +19,20 @@ export type GameEvent =
   | { t: 'sub'; kind: 'pit'; side: Side; pid: string }
   | { t: 'sub'; kind: 'ph' | 'pr'; side: Side; slot: number; pid: string }
   | { t: 'sub'; kind: 'pos'; side: Side; pid: string; pos: Pos }
-  | { t: 'sub'; kind: 'in'; side: Side; out: string; in: string };
+  | { t: 'sub'; kind: 'in'; side: Side; out: string; in: string }
+  | { t: 'end'; reason: EndReason };
+
+// 提前結束比賽的原因（草野球常見：時間到、下雨、提前結束）
+export const END_REASONS = ['time', 'rain', 'called', 'other'] as const;
+export type EndReason = (typeof END_REASONS)[number];
 
 export type StoredEvent = { seq: number; ev: GameEvent };
 
-// 賽前確認的結果：1-9 棒、替補、守位；有指定打擊時另外指定不打擊的先發投手
+// 賽前確認的結果：打序（通常 9 人，草野球可以更多或更少）、替補、守位；有指定打擊時另外指定不打擊的先發投手
 export type LineupInput = { order: string[]; bench: string[]; def: Record<string, Pos>; pitcher: string | null };
 
-export type TeamState = { lu: string[]; def: Record<string, Pos | ''>; pit: string | null; gone: string[]; dh: boolean };
+// lu 前 n 位是打序，其餘是替補
+export type TeamState = { lu: string[]; n: number; def: Record<string, Pos | ''>; pit: string | null; gone: string[]; dh: boolean };
 
 // 一個打席或跑壘事件的結果，數據計算都從這裡來
 export type PlayRec = {
@@ -53,7 +59,7 @@ export type LogEntry =
   | { seq: number; kind: 'play'; k: PlayKey; inning: number; top: boolean; batter: string | null; runs: number }
   | { seq: number; kind: 'side'; inning: number; top: boolean }
   | { seq: number; kind: 'sub'; sub: 'pit' | 'ph' | 'pr' | 'pos' | 'in'; side: Side; a: string | null; b: string | null; pos?: Pos }
-  | { seq: number; kind: 'end'; away: number; home: number };
+  | { seq: number; kind: 'end'; away: number; home: number; reason?: EndReason };
 
 export type GameState = {
   innings: number;
@@ -62,13 +68,14 @@ export type GameState = {
   outs: number;
   balls: number;
   strikes: number;
-  bases: (number | null)[]; // 各壘上跑者在打序中的位置（0-8）
+  bases: (number | null)[]; // 各壘上跑者在打序中的位置
   idx: [number, number]; // 兩隊下一位打者在打序中的位置
   runs: [number[], number[]]; // 每局得分
   hits: [number, number];
   errors: [number, number];
   score: [number, number];
   over: boolean;
+  endReason: EndReason | null; // 手動結束時的原因
   teams: [TeamState, TeamState];
   pc: Record<string, number>; // 每位投手的投球數
   plays: PlayRec[];
@@ -127,7 +134,7 @@ export function initialState(lineups: [LineupInput, LineupInput], innings: numbe
     const def: Record<string, Pos | ''> = { ...l.def };
     const pit = dh ? l.pitcher : (l.order.find((p) => l.def[p] === 'P') ?? null);
     if (dh && pit && !lu.includes(pit)) lu.push(pit);
-    return { lu, def, pit, gone: [], dh };
+    return { lu, n: Math.max(l.order.length, 1), def, pit, gone: [], dh };
   };
   return {
     innings,
@@ -143,6 +150,7 @@ export function initialState(lineups: [LineupInput, LineupInput], innings: numbe
     errors: [0, 0],
     score: [0, 0],
     over: false,
+    endReason: null,
     teams: [team(lineups[0]), team(lineups[1])],
     pc: {},
     plays: [],
@@ -158,7 +166,7 @@ export const currentBatter = (s: GameState) => batterAt(s, battingSide(s), s.idx
 export function pitcherOf(s: GameState, side: Side): string | null {
   const t = s.teams[side];
   if (!t.dh) {
-    const p = t.lu.slice(0, 9).find((id) => t.def[id] === 'P');
+    const p = t.lu.slice(0, t.n).find((id) => t.def[id] === 'P');
     if (p) return p;
   }
   return t.pit;
@@ -271,7 +279,7 @@ function commitPlay(s: GameState, seq: number, k: PlayKey, batterDest: number | 
   if (HITS.includes(k)) s.hits[t]++;
   if (k === 'err') s.errors[fieldingSide(s)]++;
   if (rule.pa) {
-    s.idx[t] = (s.idx[t] + 1) % 9;
+    s.idx[t] = (s.idx[t] + 1) % s.teams[t].n;
     s.balls = 0;
     s.strikes = 0;
   }
@@ -321,10 +329,10 @@ function applySub(s: GameState, seq: number, e: Extract<GameEvent, { t: 'sub' }>
   const t = s.teams[e.side];
   if (e.kind === 'pit') {
     const old = pitcherOf(s, e.side);
-    if (!t.dh && old && t.lu.indexOf(old) >= 0 && t.lu.indexOf(old) < 9) {
+    if (!t.dh && old && t.lu.indexOf(old) >= 0 && t.lu.indexOf(old) < t.n) {
       const io = t.lu.indexOf(old);
       const inw = t.lu.indexOf(e.pid);
-      if (inw >= 0 && inw < 9) {
+      if (inw >= 0 && inw < t.n) {
         t.def[old] = t.def[e.pid] ?? '';
         t.def[e.pid] = 'P';
       } else {
@@ -348,7 +356,7 @@ function applySub(s: GameState, seq: number, e: Extract<GameEvent, { t: 'sub' }>
     const old = swapIn(t, slot, e.pid);
     s.log.unshift({ seq, kind: 'sub', sub: e.kind, side: e.side, a: old, b: e.pid });
   } else if (e.kind === 'pos') {
-    const starters = t.lu.slice(0, 9);
+    const starters = t.lu.slice(0, t.n);
     const other = starters.find((i) => i !== e.pid && t.def[i] === e.pos);
     if (other) t.def[other] = t.def[e.pid] ?? '';
     t.def[e.pid] = e.pos;
@@ -359,13 +367,22 @@ function applySub(s: GameState, seq: number, e: Extract<GameEvent, { t: 'sub' }>
     s.log.unshift({ seq, kind: 'sub', sub: 'pos', side: e.side, a: e.pid, b: other ?? null, pos: e.pos });
   } else if (e.kind === 'in') {
     const slot = t.lu.indexOf(e.out);
-    if (slot < 0 || slot >= 9) return;
+    if (slot < 0 || slot >= t.n) return;
     swapIn(t, slot, e.in);
     s.log.unshift({ seq, kind: 'sub', sub: 'in', side: e.side, a: e.out, b: e.in });
   }
 }
 
 export function applyEvent(s: GameState, { seq, ev }: StoredEvent): void {
+  if (ev.t === 'end') {
+    // 手動結束：比分照目前為止，可以是和局
+    if (s.over) return;
+    s.over = true;
+    s.endReason = ev.reason;
+    s.log.unshift({ seq, kind: 'end', away: s.score[0], home: s.score[1], reason: ev.reason });
+    return;
+  }
+  if (s.over) return; // 比賽結束後的事件不再計入
   if (ev.t === 'pitch') {
     if (ev.k === 'ball') {
       if (s.balls + 1 >= 4) {

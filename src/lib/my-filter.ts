@@ -4,7 +4,7 @@ import type { Roles } from '@/lib/auth';
 // 「我的比賽」＝我（或孩子）所屬球隊、追蹤的球隊、追蹤的聯盟的比賽。
 // 回傳給 supabase .or() 用的條件字串；沒有任何關聯時回傳 null。
 export async function myGamesFilter(roles: Roles, follows: { leagues: Set<string>; teams: Set<string> }): Promise<string | null> {
-  const playerIds = [roles.player?.id, ...roles.children.map((c) => c.id)].filter(Boolean) as string[];
+  const playerIds = [...roles.players.map((p) => p.id), ...roles.children.map((c) => c.id)];
   const teamIds = new Set(follows.teams);
   if (playerIds.length) {
     const { data } = await supabase.from('team_rosters').select('team_id').in('player_id', playerIds);

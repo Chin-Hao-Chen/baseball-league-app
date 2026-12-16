@@ -4,7 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { ClubVenues } from '@/components/club-venues';
 import { DeleteButton } from '@/components/delete-button';
-import { competitionTone } from '@/components/game-card';
+import { competitionTone, GameCard, gameSelect, type GameRow } from '@/components/game-card';
+import { GameEditor } from '@/components/game-editor';
+import { RulesEditor } from '@/components/rules-editor';
 import { RosterImport } from '@/components/imports';
 import { RolePill } from '@/components/manage-section';
 import { OrgMembers } from '@/components/org-members';
@@ -30,6 +32,7 @@ import { useI18n } from '@/i18n';
 import { clubRole, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { parseWhen } from '@/lib/csv';
+import { FRIENDLY_DEFAULTS, rulesToJson, type GameRules } from '@/lib/scoring/rules';
 import { must, useLoad } from '@/lib/use-load';
 
 type Player = {
@@ -47,7 +50,7 @@ type ClubData = {
     id: string;
     name: string;
     archived_at: string | null;
-    teams: { id: string; name: string; archived_at: string | null }[];
+    teams: { id: string; name: string; archived_at: string | null; is_external: boolean }[];
     league_invitations: { id: string; status: string; league: { name: string } | null }[];
     league_clubs: { status: string; league: { id: string; name: string } | null }[];
   };
@@ -59,7 +62,7 @@ type ClubData = {
     from_club: { name: string } | null;
     player: { first_name: string; last_name: string } | null;
   }[];
-  friendlies: Game[];
+  friendlies: GameRow[];
   upcoming: Game[];
 };
 
@@ -83,10 +86,12 @@ export default function ManageClubScreen() {
     const club = await must<ClubData['club']>(
       supabase
         .from('clubs')
-        .select('id, name, archived_at, teams(id, name, archived_at), league_invitations(id, status, league:leagues(name)), league_clubs(status, league:leagues(id, name))')
+        .select('id, name, archived_at, teams(id, name, archived_at, is_external), league_invitations(id, status, league:leagues(name)), league_clubs(status, league:leagues(id, name))')
         .eq('id', clubId)
         .single(),
     );
+    // 外部對手（只填隊名的對手球隊）不算俱樂部自己的球隊
+    club.teams = club.teams.filter((x) => !x.is_external);
     const leagueIds = club.league_clubs.filter((l) => l.status === 'active' && l.league).map((l) => l.league!.id);
     const teamIds = club.teams.map((team) => team.id);
     const gameFields = 'id, scheduled_at, status, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)';
@@ -96,6 +101,7 @@ export default function ManageClubScreen() {
           .from('players')
           .select('id, first_name, last_name, user_id, archived_at, player_private(claim_code, email, guardian_email), team_rosters(team_id)')
           .eq('club_id', clubId)
+          .is('guest_game_id', null) // 客串球員只屬於單場比賽，不列在俱樂部名單
           .order('last_name'),
       ),
       leagueIds.length
@@ -116,7 +122,7 @@ export default function ManageClubScreen() {
       must<ClubData['friendlies']>(
         supabase
           .from('games')
-          .select('id, scheduled_at, status, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)')
+          .select(gameSelect)
           .eq('friendly_club_id', clubId)
           .order('scheduled_at', { ascending: false })
           .limit(20),
@@ -279,22 +285,9 @@ export default function ManageClubScreen() {
 
       {club && activeTeams.length > 0 && (
         <Section title={t('tools.friendly')}>
-          {data?.friendlies.map((g) => (
-            <ListItem
-              key={g.id}
-              href={`/game/${g.id}`}
-              leading={<IconTile name="baseball-outline" />}
-              title={`${g.away?.name ?? ''} @ ${g.home?.name ?? ''}`}
-              subtitle={new Date(g.scheduled_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-              trailingAction
-              trailing={
-                <Row gap={6}>
-                  {g.status === 'live' ? <Pill label="LIVE" tone="accent" /> : g.status === 'final' ? <Pill label="FINAL" tone="neutral" /> : null}
-                  {isOwner ? <DeleteButton onDelete={() => supabase.from('games').delete().eq('id', g.id)} onDone={reload} /> : null}
-                </Row>
-              }
-            />
-          ))}
+          {data?.friendlies.map((g) =>
+            canEdit ? <GameEditor key={g.id} game={g} onSaved={reload} canDelete={isOwner} /> : <GameCard key={g.id} game={g} />,
+          )}
           <CreateFriendly clubId={clubId} teams={activeTeams} onDone={reload} />
         </Section>
       )}
@@ -534,13 +527,22 @@ function CreatePlayer({ clubId, onDone }: { clubId: string; onDone: () => void }
   );
 }
 
-// 友誼賽：自己的球隊對任何球隊（含其他俱樂部），不計入排名與個人數據
+// 友誼賽：自己的球隊對任何球隊（含其他俱樂部），或對不在 App 上的外部對手（只填隊名）。
+// 不計入排名；可以自己設定規則與是否計入個人成績
 function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id: string; name: string }[]; onDone: () => void }) {
   const { t } = useI18n();
   const [mine, setMine] = useState<string | null>(teams[0]?.id ?? null);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string; name: string; club: { name: string } | null }[]>([]);
   const [opponent, setOpponent] = useState<{ id: string; name: string } | null>(null);
+  const [mode, setMode] = useState<'app' | 'external'>('app');
+  const [externalName, setExternalName] = useState('');
+  const [rules, setRules] = useState<GameRules>(FRIENDLY_DEFAULTS);
+  const [counts, setCounts] = useState(true);
+  const { data: pastOpponents } = useLoad(
+    () => must<{ id: string; name: string }[]>(supabase.from('teams').select('id, name').eq('club_id', clubId).eq('is_external', true).is('archived_at', null).order('name')),
+    [clubId],
+  );
   const [side, setSide] = useState<'home' | 'away'>('home');
   const [venue, setVenue] = useState<string | null>(null);
   const { data: venues } = useLoad(() => must<{ id: string; name: string }[]>(supabase.from('venues').select('id, name').eq('club_id', clubId).order('name')), [clubId]);
@@ -553,7 +555,7 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
     if (q.length < 2) return setFound([]);
     let live = true;
     const timer = setTimeout(async () => {
-      const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').is('archived_at', null).ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
+      const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').is('archived_at', null).eq('is_external', false).ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
       if (live) setFound((data as unknown as typeof found) ?? []);
     }, 250);
     return () => {
@@ -565,20 +567,38 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
   async function submit(close: () => void) {
     const date = parseWhen(when);
     if (!date) return setError(t('tools.badDate'));
-    if (!mine || !opponent || mine === opponent.id) return setError(t('tools.sameTeam'));
+    const name = externalName.trim();
+    if (!mine || (mode === 'app' && (!opponent || mine === opponent.id)) || (mode === 'external' && !name)) return setError(t('tools.sameTeam'));
     setBusy(true);
+    let opponentId = opponent?.id ?? null;
+    if (mode === 'external') {
+      // 同名的外部對手重複使用，戰績才會累積在同一支隊
+      const known = pastOpponents?.find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (known) opponentId = known.id;
+      else {
+        const { data: created, error: e } = await supabase.from('teams').insert({ club_id: clubId, name, is_external: true }).select('id').single();
+        if (e || !created) {
+          setBusy(false);
+          return setError(e?.message ?? null);
+        }
+        opponentId = created.id as string;
+      }
+    }
     const { error } = await supabase.from('games').insert({
       friendly_club_id: clubId,
-      home_team_id: side === 'home' ? mine : opponent.id,
-      away_team_id: side === 'home' ? opponent.id : mine,
+      home_team_id: side === 'home' ? mine : opponentId,
+      away_team_id: side === 'home' ? opponentId : mine,
       scheduled_at: date.toISOString(),
       venue_id: venue,
+      rules: rulesToJson(rules),
+      counts_for_stats: counts,
     });
     setBusy(false);
     if (error) return setError(error.message);
     setError(null);
     setWhen('');
     setOpponent(null);
+    setExternalName('');
     setQuery('');
     close();
     onDone();
@@ -598,7 +618,25 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
           <ThemedText type="label" themeColor="textSecondary">
             {t('tools.opponent')}
           </ThemedText>
-          {opponent ? (
+          <Segmented
+            options={[
+              { value: 'app', label: t('sandlot.opponentApp') },
+              { value: 'external', label: t('sandlot.opponentExternal') },
+            ]}
+            value={mode}
+            onChange={(v) => setMode(v as 'app' | 'external')}
+          />
+          {mode === 'external' ? (
+            <>
+              <Field label={t('sandlot.opponentName')} value={externalName} onChangeText={setExternalName} placeholder="Riverside Owls" />
+              {pastOpponents && pastOpponents.length > 0 ? (
+                <Segmented wrap options={pastOpponents.map((x) => ({ value: x.name, label: x.name }))} value={externalName.trim() || null} onChange={setExternalName} />
+              ) : null}
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('sandlot.opponentExternalHint')}
+              </ThemedText>
+            </>
+          ) : opponent ? (
             <ListItem leading={<TeamBadge name={opponent.name} size={32} />} title={opponent.name} trailingAction trailing={<Button variant="secondary" icon="close" label={t('tools.remove')} onPress={() => setOpponent(null)} />} />
           ) : (
             <>
@@ -626,8 +664,27 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
             </>
           ) : null}
           <Field label={t('manageCompetition.start')} value={when} onChangeText={setWhen} placeholder="2027-04-12 14:00" />
+          <RulesEditor value={rules} onChange={setRules} />
+          <ThemedText type="label" themeColor="textSecondary">
+            {t('sandlot.countsForStats')}
+          </ThemedText>
+          <Segmented
+            wrap
+            options={[
+              { value: 'yes', label: t('sandlot.counts') },
+              { value: 'no', label: t('sandlot.notCounts') },
+            ]}
+            value={counts ? 'yes' : 'no'}
+            onChange={(v) => setCounts(v === 'yes')}
+          />
           <ErrorText message={error} />
-          <Button icon="add" label={t('tools.create')} onPress={() => submit(close)} busy={busy} disabled={!opponent || !when.trim()} />
+          <Button
+            icon="add"
+            label={t('tools.create')}
+            onPress={() => submit(close)}
+            busy={busy}
+            disabled={(mode === 'app' ? !opponent : !externalName.trim()) || !when.trim()}
+          />
         </>
       )}
     </AddPanel>

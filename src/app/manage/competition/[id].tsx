@@ -1,26 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { DeleteButton } from '@/components/delete-button';
-import { GameCard, gameSelect, type GameRow } from '@/components/game-card';
+import { gameSelect, type GameRow } from '@/components/game-card';
+import { GameEditor } from '@/components/game-editor';
+import { RulesEditor } from '@/components/rules-editor';
 import { ThemedText } from '@/components/themed-text';
 import { AddPanel, Button, Card, EmptyState, ErrorText, Field, Grow, ListItem, Row, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { ScheduleImport } from '@/components/imports';
 import { useI18n } from '@/i18n';
 import { leagueRole, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { resolveRules, rulesToJson, type GameRules, type RulesJson } from '@/lib/scoring/rules';
 import { must, parseDateTime, useLoad } from '@/lib/use-load';
 
 type Entry = { status: string; team: { id: string; name: string; club: { name: string } | null } | null };
 type Data = {
-  competition: { id: string; name: string; status: string; league_id: string; competition_entries: Entry[] };
+  competition: { id: string; name: string; status: string; league_id: string; rules: RulesJson | null; competition_entries: Entry[] };
   games: (GameRow & { home_team_id: string; away_team_id: string })[];
   venues: { id: string; name: string }[];
 };
 
 const competitionStatuses = ['draft', 'registration', 'active', 'finished'];
-const gameStatuses = ['scheduled', 'live', 'final', 'postponed', 'cancelled'];
 
 // 聯盟管理員：聯賽狀態、審核報名、排賽程、輸入比分
 export default function ManageCompetitionScreen() {
@@ -31,7 +32,7 @@ export default function ManageCompetitionScreen() {
     const competition = await must<Data['competition']>(
       supabase
         .from('competitions')
-        .select('id, name, status, league_id, competition_entries(status, team:teams(id, name, club:clubs(name)))')
+        .select('id, name, status, league_id, rules, competition_entries(status, team:teams(id, name, club:clubs(name)))')
         .eq('id', id)
         .single(),
     );
@@ -76,6 +77,10 @@ export default function ManageCompetitionScreen() {
               onChange={(status) => run(supabase.from('competitions').update({ status }).eq('id', c.id))}
             />
           </Section>
+
+          <AddPanel label={t('sandlot.competitionRules')}>
+            {(close) => <CompetitionRules id={c.id} rules={c.rules} onSaved={() => { close(); reload(); }} />}
+          </AddPanel>
 
           {pending.length > 0 ? (
             <Section title={`${t('manageCompetition.pendingEntries')} · ${pending.length}`}>
@@ -212,67 +217,21 @@ function CreateGame({
   );
 }
 
-// 第 4 步會改成逐球記錄；在那之前，聯盟管理員可以直接輸入比分
-function GameEditor({ game, onSaved, canDelete }: { game: GameRow; onSaved: () => void; canDelete: boolean }) {
+// 聯賽的比賽規則（局數、打序人數、再上場、時間限制），所有聯賽比賽共用
+function CompetitionRules({ id, rules, onSaved }: { id: string; rules: RulesJson | null; onSaved: () => void }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [away, setAway] = useState(String(game.away_score));
-  const [home, setHome] = useState(String(game.home_score));
-  const [status, setStatus] = useState(game.status);
+  const [value, setValue] = useState<GameRules>(() => resolveRules(null, rules));
   const [error, setError] = useState<string | null>(null);
-
   async function save() {
-    const { error } = await supabase
-      .from('games')
-      .update({ status, away_score: Number(away) || 0, home_score: Number(home) || 0 })
-      .eq('id', game.id);
-    setError(error ? error.message : null);
-    if (!error) {
-      setOpen(false);
-      onSaved();
-    }
+    const { error: e } = await supabase.from('competitions').update({ rules: { ...rules, ...rulesToJson(value) } }).eq('id', id);
+    if (e) return setError(e.message);
+    onSaved();
   }
-
   return (
-    <GameCard
-      game={game}
-      footer={
-        open ? (
-          <View style={{ gap: 10 }}>
-            <Row>
-              <Grow>
-                <Field
-                  label={t('manageCompetition.runs', { team: game.away?.name ?? t('common.away') })}
-                  value={away}
-                  onChangeText={setAway}
-                  keyboardType="number-pad"
-                />
-              </Grow>
-              <Grow>
-                <Field
-                  label={t('manageCompetition.runs', { team: game.home?.name ?? t('common.home') })}
-                  value={home}
-                  onChangeText={setHome}
-                  keyboardType="number-pad"
-                />
-              </Grow>
-            </Row>
-            <Segmented wrap options={gameStatuses.map((value) => ({ value, label: t(`gameStatus.${value}`) }))} value={status} onChange={setStatus} />
-            <ErrorText message={error} />
-            <Row>
-              <Grow>
-                <Button label={t('common.cancel')} variant="secondary" onPress={() => setOpen(false)} />
-              </Grow>
-              <Grow>
-                <Button label={t('common.save')} onPress={save} />
-              </Grow>
-            </Row>
-            {canDelete ? <DeleteButton compact={false} onDelete={() => supabase.from('games').delete().eq('id', game.id)} onDone={onSaved} /> : null}
-          </View>
-        ) : (
-          <Button compact icon="create-outline" label={t('manageCompetition.editScore')} variant="secondary" onPress={() => setOpen(true)} />
-        )
-      }
-    />
+    <>
+      <RulesEditor value={value} onChange={setValue} />
+      <ErrorText message={error} />
+      <Button icon="checkmark" label={t('common.save')} onPress={save} />
+    </>
   );
 }
