@@ -33,9 +33,9 @@ export default function HomeScreen() {
   // 有追蹤聯盟時只列追蹤的；還沒追蹤任何聯盟時列出全部，方便點 ☆ 追蹤
   const followingLeagues = leagues?.filter((l) => follows.leagues.has(l.id)) ?? [];
   const shownLeagues = followingLeagues.length ? followingLeagues : (leagues ?? []);
-  // 追蹤兩個以上聯盟時，即時比賽與排名表用同一個聯盟切換
-  const switchable = followingLeagues.length > 1;
-  const league = switchable ? (followingLeagues.find((l) => l.id === pickedLeague) ?? followingLeagues[0]) : null;
+  // 有兩個以上聯盟可看時（追蹤的聯盟，或還沒追蹤時的全部聯盟），即時比賽與排名表用同一個聯盟切換
+  const switchable = shownLeagues.length > 1;
+  const league = switchable ? (shownLeagues.find((l) => l.id === pickedLeague) ?? shownLeagues[0]) : null;
 
   const { data: allCompetitions, error } = useCompetitions();
   const competitions = league ? allCompetitions?.filter((c) => c.league_id === league.id) : allCompetitions;
@@ -54,7 +54,7 @@ export default function HomeScreen() {
     <Screen tab title={t('home.title')} subtitle={t('explore.subtitle')} headerRight={<ProfileButton />}>
       <ErrorText message={error} />
       {switchable ? (
-        <Segmented wrap options={followingLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
+        <Segmented wrap options={shownLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
       ) : null}
       <Section title={t('home.live')}>
         <LiveGames leagueId={league?.id} />
