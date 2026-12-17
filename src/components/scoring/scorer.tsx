@@ -174,7 +174,11 @@ export function Scorer({ ctx, userId, onReload }: { ctx: GameContext; userId: st
             · {summary(ctx.rules)}
           </ThemedText>
         ) : null}
-        {sc.pending ? (
+        {sc.syncError ? (
+          <ThemedText type="small" style={{ color: theme.accent, flex: 1, textAlign: 'right' }}>
+            {sc.syncError === 'conflict' ? t('score.syncConflict') : t('score.syncFailed', { msg: sc.syncError })}
+          </ThemedText>
+        ) : sc.pending ? (
           <ThemedText type="small" style={{ color: sc.offline ? theme.accent : theme.textSecondary, flex: 1, textAlign: 'right' }}>
             {sc.offline ? t('score.offline', { n: sc.pending }) : t('score.syncing')}
           </ThemedText>

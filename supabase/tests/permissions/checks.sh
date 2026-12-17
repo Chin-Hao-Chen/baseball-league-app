@@ -139,5 +139,23 @@ t c2 1 "with d as (delete from teams where id='30000000-0000-0000-0000-000000000
 $P -c "delete from games where id in ('60000000-0000-0000-0000-000000000008','60000000-0000-0000-0000-000000000009'); delete from teams where id in ('30000000-0000-0000-0000-000000000004','30000000-0000-0000-0000-000000000005')"
 # 審查修正：set_org_member 不能用來查 Email 有沒有註冊
 t fan ok "do \$\$ begin perform set_org_member('league','$L','nobody@x.com','scorer'); exception when others then if sqlerrm <> 'not allowed' then raise; end if; end \$\$"
+# 未成年球員：只有相關的人看得到（本人、家長、同俱樂部、同聯盟的工作人員與俱樂部、交手過的俱樂部）
+$P -c "insert into player_private (player_id, birth_year) values ('$P2', extract(year from now())::int - 10) on conflict (player_id) do update set birth_year = excluded.birth_year"
+t fan 0 "select count(*) from players where id='$P2'"
+t fan 1 "select count(*) from players where id='$P1'"
+t fan 0 "update leagues set is_public=true; select count(*) from players where id='$P2'"
+s 1 "set local role anon; select count(*) from players where id in ('$P1','$P2')"
+t co 1 "select count(*) from players where id='$P2'"
+t cs 1 "select count(*) from players where id='$P2'"
+t c2 1 "select count(*) from players where id='$P2'"
+t ls 1 "select count(*) from players where id='$P2'"
+t pa 1 "select count(*) from players where id='$P2'"
+$P -c "insert into player_guardians (player_id, user_id) values ('$P2','$FAN')"
+t fan 1 "select count(*) from players where id='$P2'"
+$P -c "delete from player_guardians; update player_private set birth_year = null where player_id='$P2'"
+t fan 1 "select count(*) from players where id='$P2'"
+$P -c "update player_private set guardian_email='mom@x.com' where player_id='$P2'"
+t fan 0 "select count(*) from players where id='$P2'"
+$P -c "update player_private set guardian_email=null where player_id='$P2'"
 echo "pass=$pass fail=$fail"
 [[ $fail == 0 ]]
