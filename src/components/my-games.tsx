@@ -22,6 +22,11 @@ type Data = {
 };
 
 // 我的下一場：自己和孩子（家長）所屬球隊的未來比賽，並直接回覆出勤
+// 六小時前開始的比賽也算「我的賽程」（可能還在進行）
+function recentCutoff() {
+  return new Date(Date.now() - 6 * 3600 * 1000).toISOString();
+}
+
 export function MyGames({ limit = 30 }: { limit?: number }) {
   const { roles } = useAuth();
   const { t } = useI18n();
@@ -51,7 +56,7 @@ export function MyGames({ limit = 30 }: { limit?: number }) {
         .select(`${gameSelect}, home_team_id, away_team_id`)
         .or(`home_team_id.in.(${list}),away_team_id.in.(${list})`)
         .in('status', ['scheduled', 'live', 'postponed'])
-        .gte('scheduled_at', new Date(Date.now() - 6 * 3600 * 1000).toISOString())
+        .gte('scheduled_at', recentCutoff())
         .order('scheduled_at')
         .limit(limit),
     );

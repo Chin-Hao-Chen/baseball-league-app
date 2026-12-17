@@ -44,22 +44,22 @@ export type GameContext = {
   going: string[]; // 回覆「會到」的球員，排打序時優先
 };
 
-type RosterRow = { jersey_number: string | null; player: { id: string; first_name: string; last_name: string; positions: string[] | null; archived_at: string | null } | null };
+type RosterRow = { player_id: string; jersey_number: string | null; player: { id: string; first_name: string; last_name: string; positions: string[] | null; archived_at: string | null } | null };
 
 const byNumber = (a: RosterPlayer, b: RosterPlayer) => Number(a.number ?? 999) - Number(b.number ?? 999) || a.name.localeCompare(b.name);
 
 async function roster(teamId: string): Promise<RosterPlayer[]> {
   const rows = await must<RosterRow[]>(
-    supabase.from('team_rosters').select('jersey_number, player:players(id, first_name, last_name, positions, archived_at)').eq('team_id', teamId),
+    supabase.from('team_rosters').select('player_id, jersey_number, player:players(id, first_name, last_name, positions, archived_at)').eq('team_id', teamId),
   );
   return rows
-    .filter((r) => r.player && !r.player.archived_at) // 封存的球員不能再上場
-    .map((r) => ({
-      id: r.player!.id,
-      name: `${r.player!.first_name} ${r.player!.last_name}`,
-      number: r.jersey_number,
-      positions: r.player!.positions ?? [],
-    }))
+    .filter((r) => !r.player?.archived_at) // 封存的球員不能再上場
+    .map((r) =>
+      r.player
+        ? { id: r.player.id, name: `${r.player.first_name} ${r.player.last_name}`, number: r.jersey_number, positions: r.player.positions ?? [] }
+        : // 看不到的未成年球員：只顯示背號
+          { id: r.player_id, name: '', number: r.jersey_number, positions: [] },
+    )
     .sort(byNumber);
 }
 
@@ -137,7 +137,8 @@ export async function loadGameContext(gameId: string): Promise<GameContext> {
 export const playerLabel = (players: Record<string, RosterPlayer>, id: string | null | undefined) => {
   if (!id) return '—';
   const p = players[id];
-  if (!p) return '?';
+  if (!p || (!p.name && !p.number)) return '?';
+  if (!p.name) return `#${p.number}`;
   return p.number ? `#${p.number} ${p.name}` : p.name;
 };
 
@@ -146,6 +147,8 @@ export const playerLabel = (players: Record<string, RosterPlayer>, id: string | 
 type Op = { op: 'ins'; seq: number; ev: GameEvent; inning: number; half: 'top' | 'bottom' } | { op: 'del'; seq: number };
 const queueKey = (id: string) => `score.queue.${id}`;
 const cacheKey = (id: string) => `score.events.${id}`;
+
+class SyncConflict extends Error {}
 
 function applyOps(events: StoredEvent[], ops: Op[]): StoredEvent[] {
   let list = [...events];
@@ -163,6 +166,8 @@ export function useScorer(ctx: GameContext, userId: string) {
   const [ops, setOps] = useState<Op[]>([]);
   const [ready, setReady] = useState(false);
   const [offline, setOffline] = useState(false);
+  // 不是網路問題的錯誤：'conflict' 表示另一台裝置也在記這場；其他是伺服器的錯誤訊息（例如沒有記分權限）
+  const [syncError, setSyncError] = useState<string | null>(null);
   const opsRef = useRef<Op[]>([]);
   const flushing = useRef(false);
 
@@ -211,20 +216,45 @@ export function useScorer(ctx: GameContext, userId: string) {
             created_by: userId,
           });
           if (error && error.code !== '23505') throw error;
+          if (error) {
+            // 這個序號伺服器上已經有了：內容一樣就是重送，不一樣就是別台裝置寫的
+            const { data: existing, error: e2 } = await supabase.from('game_events').select('payload').eq('game_id', gameId).eq('seq', o.seq).maybeSingle();
+            if (e2) throw e2;
+            if (JSON.stringify(existing?.payload) !== JSON.stringify(o.ev)) throw new SyncConflict();
+          }
         } else {
           const { error } = await supabase.from('game_events').delete().eq('game_id', gameId).eq('seq', o.seq);
           if (error) throw error;
         }
         synced = applyOps(synced, [o]);
         setServer(synced);
-        await persist(opsRef.current.slice(1));
+        // 上傳途中可能按了復原而改動佇列，所以用物件本身移除，不用位置
+        await persist(opsRef.current.filter((x) => x !== o));
       }
       await AsyncStorage.setItem(cacheKey(gameId), JSON.stringify(synced));
       const s = replay(ctx.lineups, ctx.innings, synced);
       await supabase.rpc('update_live', { p_game_id: gameId, p_away: s.score[0], p_home: s.score[1], p_state: snapshot(s) });
       setOffline(false);
-    } catch {
-      setOffline(true);
+      setSyncError(null);
+    } catch (e) {
+      if (e instanceof SyncConflict) {
+        // 以伺服器為準：重新讀取紀錄，丟掉這台還沒送出的動作
+        const rows = await supabase.from('game_events').select('seq, payload').eq('game_id', gameId).order('seq');
+        if (!rows.error) {
+          const fresh = (rows.data as EventRow[]).map((r) => ({ seq: r.seq, ev: r.payload }));
+          setServer(fresh);
+          await AsyncStorage.setItem(cacheKey(gameId), JSON.stringify(fresh));
+          await persist([]);
+        }
+        setSyncError('conflict');
+        setOffline(false);
+      } else if (e && typeof e === 'object' && 'code' in e && (e as { code?: string }).code) {
+        // 伺服器拒絕（權限等），重試也不會成功，要讓記分員知道
+        setSyncError((e as { message?: string }).message ?? 'error');
+        setOffline(false);
+      } else {
+        setOffline(true);
+      }
     } finally {
       flushing.current = false;
     }
@@ -252,7 +282,9 @@ export function useScorer(ctx: GameContext, userId: string) {
     const last = events.at(-1);
     if (!last) return;
     const pending = opsRef.current.findIndex((o) => o.op === 'ins' && o.seq === last.seq);
-    if (pending >= 0) await persist(opsRef.current.filter((_, i) => i !== pending));
+    // 第一筆可能正在上傳，伺服器可能已經收到：改成排一筆刪除，而不是直接拿掉
+    const inFlight = pending === 0 && flushing.current;
+    if (pending >= 0 && !inFlight) await persist(opsRef.current.filter((_, i) => i !== pending));
     else await persist([...opsRef.current, { op: 'del', seq: last.seq }]);
   }, [events, persist]);
 
@@ -266,7 +298,7 @@ export function useScorer(ctx: GameContext, userId: string) {
     return null;
   }, [flush, gameId, state]);
 
-  return { state, events, ready, pending: ops.length, offline, push, undo, finish, canUndo: events.length > 0 };
+  return { state, events, ready, pending: ops.length, offline, syncError, push, undo, finish, canUndo: events.length > 0 };
 }
 
 // ───────────── 觀看：讀事件並即時更新 ─────────────
@@ -282,7 +314,9 @@ export function useGameFeed(gameId: string) {
   }, [gameId]);
 
   useEffect(() => {
-    load();
+    loadGameContext(gameId)
+      .then(setCtx)
+      .catch(() => {});
     const channel = supabase
       .channel(`game-${gameId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_events', filter: `game_id=eq.${gameId}` }, () => load())

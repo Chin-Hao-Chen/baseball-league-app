@@ -552,7 +552,7 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) return setFound([]);
+    if (q.length < 2) return;
     let live = true;
     const timer = setTimeout(async () => {
       const { data } = await supabase.from('teams').select('id, name, club:clubs(name)').is('archived_at', null).eq('is_external', false).ilike('name', `%${q.replace(/[%_]/g, '')}%`).neq('id', mine ?? '').limit(8);
@@ -641,7 +641,7 @@ function CreateFriendly({ clubId, teams, onDone }: { clubId: string; teams: { id
           ) : (
             <>
               <Field label={t('tools.searchTeam')} value={query} onChangeText={setQuery} placeholder="Barracudas" />
-              {found.map((x) => (
+              {(query.trim().length >= 2 ? found : []).map((x) => (
                 <ListItem key={x.id} onPress={() => setOpponent({ id: x.id, name: x.name })} leading={<TeamBadge name={x.name} size={32} />} title={x.name} subtitle={x.club?.name} />
               ))}
             </>

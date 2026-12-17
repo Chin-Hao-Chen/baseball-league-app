@@ -40,6 +40,8 @@ npx expo start
 - 登入目前用 Supabase 內建寄信的「登入連結」。Authentication > URL Configuration > Redirect URLs 需要加入 `baseballleagueapp://**`（正式 App）與 `exp://**`（Expo Go 開發用）。
 - 免費方案用內建寄信不能改信件範本；之後要改成 6 位數驗證碼，需先接自己的寄信服務（SMTP），再在 Magic Link 範本加入 `{{ .Token }}`。
 - 權限輔助函式放在 `private` schema，不對外開放；對外的 RPC 只有 `respond_invitation`、`claim_player`、`decide_transfer`，函式內自行檢查權限。
+- 未成年球員（出生年在 18 年內，或有家長）的資料只有相關的人看得到：本人與家長、同俱樂部、同聯盟的工作人員與俱樂部、交手過的俱樂部。其他人（包括沒登入的球迷）在比賽畫面只看到背號，領先榜也不列出。
+- 權限測試：`PGHOST=... PGUSER=postgres bash supabase/tests/permissions/run.sh`（本機 Postgres 16 以上）。
 
 ## 登入與連結球員
 

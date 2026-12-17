@@ -15,7 +15,8 @@ export function useCompetitionLeaders(competitionId: string | undefined) {
   return useLoad(async () => {
     if (!competitionId) return null;
     const bundle = await loadScoredGames({ competitionId });
-    const totals = [...aggregate(bundle.games).values()];
+    // 看不到名字的球員（未成年）不列入領先榜
+    const totals = [...aggregate(bundle.games).values()].filter((x) => bundle.names[x.pid]);
     return { ...bundle, totals };
   }, [competitionId]);
 }

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { unregisterPushToken } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
 // 我在聯盟或俱樂部的角色：擁有者（全部）、管理員（新增和編輯，不能刪）、記錄員（只能記分）
@@ -114,6 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     roles,
     refreshRoles: () => loadRoles(session?.user.id),
     signOut: async () => {
+      // 先刪掉推播代碼（需要登入中的權限），再登出
+      await unregisterPushToken().catch(() => {});
       await supabase.auth.signOut();
     },
     onboarded,
