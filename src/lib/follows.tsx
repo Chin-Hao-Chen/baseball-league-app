@@ -14,6 +14,7 @@ type FollowsState = {
   players: Set<string>;
   isFollowing: (kind: Kind, id: string) => boolean;
   toggle: (kind: Kind, id: string) => Promise<void>;
+  setTeams: (ids: string[], on: boolean) => Promise<void>;
 };
 
 const FollowsContext = createContext<FollowsState>({
@@ -22,9 +23,10 @@ const FollowsContext = createContext<FollowsState>({
   players: new Set(),
   isFollowing: () => false,
   toggle: async () => {},
+  setTeams: async () => {},
 });
 
-// 球迷追蹤的聯盟、球隊與球員（聯盟、球隊、球員頁上的 ☆）
+// 球迷追蹤的聯盟、球隊與球員（聯盟、球隊、球員頁上的 ☆；追蹤俱樂部＝追蹤它所有的球隊）
 export function FollowsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -92,9 +94,29 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
     [userId, leagues, teams, players],
   );
 
+  // 一次追蹤／取消追蹤多支球隊（俱樂部頁的「追蹤俱樂部」＝追蹤它所有的球隊）
+  const setTeamsFollowed = useCallback(
+    async (ids: string[], on: boolean) => {
+      if (!userId) {
+        router.push('/sign-in');
+        return;
+      }
+      const change = ids.filter((id) => teams.has(id) !== on);
+      if (!change.length) return;
+      const next = new Set(teams);
+      change.forEach((id) => (on ? next.add(id) : next.delete(id)));
+      setTeams(next);
+      const { error } = on
+        ? await supabase.from('follows').insert(change.map((id) => ({ team_id: id })))
+        : await supabase.from('follows').delete().in('team_id', change);
+      if (error) setTeams(teams);
+    },
+    [userId, teams],
+  );
+
   const isFollowing = useCallback((kind: Kind, id: string) => (kind === 'league' ? leagues : kind === 'team' ? teams : players).has(id), [leagues, teams, players]);
 
-  return <FollowsContext.Provider value={{ leagues, teams, players, isFollowing, toggle }}>{children}</FollowsContext.Provider>;
+  return <FollowsContext.Provider value={{ leagues, teams, players, isFollowing, toggle, setTeams: setTeamsFollowed }}>{children}</FollowsContext.Provider>;
 }
 
 export function useFollows() {
