@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { RolePill } from '@/components/manage-section';
+import { MyGames } from '@/components/my-games';
 import { ProfileButton } from '@/components/profile-button';
 import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
@@ -19,7 +20,7 @@ type ClubRow = {
 
 type Mine = { id: string; name: string; role?: OrgRole; note?: string; archived?: boolean };
 
-// Club 分頁：上面是「我的俱樂部」（管理的、當球員的、孩子在的），下面可瀏覽、搜尋所有俱樂部
+// Club 分頁：球員與家長先看到「我的下一場」可直接回覆出勤，接著是「我的俱樂部」（管理的、當球員的、孩子在的），下面可瀏覽、搜尋所有俱樂部
 export default function ClubTab() {
   const { t } = useI18n();
   const { session, roles } = useAuth();
@@ -45,11 +46,17 @@ export default function ClubTab() {
     add({ id: k.club_id, name: k.club?.name ?? names.get(k.club_id) ?? '', note: t('club.parentOf', { name: k.first_name }) }),
   );
 
+  const hasPeople = roles.players.length > 0 || roles.children.length > 0;
   const q = query.trim().toLowerCase();
   const shown = clubs?.filter((c) => !q || c.name.toLowerCase().includes(q)) ?? [];
 
   return (
     <Screen tab title={t('club.title')} subtitle={t('club.subtitle')} headerRight={<ProfileButton />}>
+      {hasPeople ? (
+        <Section title={t('home.myNext')}>
+          <MyGames limit={3} />
+        </Section>
+      ) : null}
       <Section title={t('club.mine')}>
         {!session ? <SignInPrompt icon="shield-outline" text={t('club.signIn')} /> : null}
         {session && mine.length === 0 ? (

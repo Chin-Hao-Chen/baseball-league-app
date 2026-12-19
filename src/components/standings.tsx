@@ -52,7 +52,8 @@ function fmtPct(s: Standing) {
 }
 
 // 排名表（草野球式）：名次、隊徽與隊名、勝、敗、和、勝率、勝差；每支球隊旁有追蹤星號
-export function StandingsTable({ teams, games }: { teams: { id: string; name: string; logo_url?: string | null }[]; games: ScoredGame[] }) {
+// follow=false 時不顯示追蹤星號（Home 只放公開資訊）
+export function StandingsTable({ teams, games, follow = true }: { teams: { id: string; name: string; logo_url?: string | null }[]; games: ScoredGame[]; follow?: boolean }) {
   const { t } = useI18n();
   const theme = useTheme();
   const table = standings(teams, games);
@@ -81,7 +82,7 @@ export function StandingsTable({ teams, games }: { teams: { id: string; name: st
               <ThemedText type="smallBold" numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: 900 }}>
                 {s.name}
               </ThemedText>
-              <FollowButton kind="team" id={s.teamId} size={14} />
+              {follow ? <FollowButton kind="team" id={s.teamId} size={14} /> : null}
             </View>
             <ThemedText type="small" style={styles.num}>
               {s.w}
