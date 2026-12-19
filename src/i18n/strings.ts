@@ -1,6 +1,6 @@
 // 介面文字。新增文字時先加到 en，再補上 fr / de / ja（型別會檢查有沒有漏）。
 export const en = {
-  tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', profile: 'Profile' },
+  tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', club: 'Club', profile: 'Profile' },
   home: {
     title: 'Home', myNext: 'My next games', following: 'Following', latest: 'Latest games', leagues: 'Leagues',
     live: 'Live games', standings: 'Standings', watchedLeagues: 'Leagues you follow',
@@ -13,6 +13,7 @@ export const en = {
   },
   stats: { title: 'Stats', subtitle: 'Player leaders for every competition', empty: 'No competitions yet.', more: 'Player stats arrive with live scoring.' },
   shop: { title: 'Shop', soonTitle: 'Coming soon', soon: 'Club shops are on the way: jerseys, caps and more, straight from your club.' },
+  club: { title: 'Club', subtitle: 'Your clubs and every club to follow', signIn: 'Sign in to see your clubs and manage them.', create: 'Create a club', createHint: 'Run your own club: teams, roster, games and attendance.', mine: 'My clubs', browse: 'Browse clubs', search: 'Search clubs', none: 'No clubs yet.', noMatch: 'No clubs match.', noneMine: "You're not in a club yet. Start one, or follow teams from the clubs below.", teams: '{n} teams', leagues: '{n} leagues', playerOf: 'Player', parentOf: 'Parent of {name}', manage: 'Manage', teamsTitle: 'Teams', players: 'Players', games: 'Recent games', noTeams: 'No teams yet.', noPlayers: 'No players yet.', noGames: 'No games yet.', leaguesTitle: 'Leagues' },
   follow: { follow: 'Follow', following: 'Following' },
   common: {
     save: 'Save', cancel: 'Cancel', search: 'Search', accept: 'Accept', decline: 'Decline', approve: 'Approve',
@@ -380,7 +381,7 @@ type Strings = typeof en;
 type DeepStrings<T> = { [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]> };
 
 export const fr: DeepStrings<Strings> = {
-  tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', profile: 'Profil' },
+  tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', club: 'Club', profile: 'Profil' },
   home: {
     title: 'Accueil', myNext: 'Mes prochains matchs', following: 'Suivis', latest: 'Derniers matchs', leagues: 'Ligues',
     live: 'Matchs en direct', standings: 'Classement', watchedLeagues: 'Ligues suivies',
@@ -393,6 +394,7 @@ export const fr: DeepStrings<Strings> = {
   },
   stats: { title: 'Stats', subtitle: 'Meilleurs joueurs de chaque compétition', empty: 'Aucune compétition pour le moment.', more: 'Les statistiques des joueurs arriveront avec la saisie en direct.' },
   shop: { title: 'Boutique', soonTitle: 'Bientôt disponible', soon: 'Les boutiques des clubs arrivent : maillots, casquettes et plus, directement de votre club.' },
+  club: { title: 'Club', subtitle: 'Vos clubs et tous les clubs à suivre', signIn: 'Connectez-vous pour voir et gérer vos clubs.', create: 'Créer un club', createHint: 'Gérez votre club : équipes, effectif, matchs et présences.', mine: 'Mes clubs', browse: 'Parcourir les clubs', search: 'Rechercher un club', none: 'Aucun club pour le moment.', noMatch: 'Aucun club ne correspond.', noneMine: "Vous n'êtes dans aucun club. Créez-en un ou suivez des équipes ci-dessous.", teams: '{n} équipes', leagues: '{n} ligues', playerOf: 'Joueur', parentOf: 'Parent de {name}', manage: 'Gérer', teamsTitle: 'Équipes', players: 'Joueurs', games: 'Matchs récents', noTeams: 'Aucune équipe pour le moment.', noPlayers: 'Aucun joueur pour le moment.', noGames: 'Aucun match pour le moment.', leaguesTitle: 'Ligues' },
   follow: { follow: 'Suivre', following: 'Suivi' },
   common: {
     save: 'Enregistrer', cancel: 'Annuler', search: 'Rechercher', accept: 'Accepter', decline: 'Refuser', approve: 'Approuver',
@@ -757,7 +759,7 @@ export const fr: DeepStrings<Strings> = {
 };
 
 export const de: DeepStrings<Strings> = {
-  tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', profile: 'Profil' },
+  tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', club: 'Verein', profile: 'Profil' },
   home: {
     title: 'Start', myNext: 'Meine nächsten Spiele', following: 'Gefolgt', latest: 'Neueste Spiele', leagues: 'Ligen',
     live: 'Live-Spiele', standings: 'Tabelle', watchedLeagues: 'Gefolgte Ligen',
@@ -770,6 +772,7 @@ export const de: DeepStrings<Strings> = {
   },
   stats: { title: 'Statistik', subtitle: 'Bestenlisten aller Wettbewerbe', empty: 'Noch keine Wettbewerbe.', more: 'Spielerstatistiken kommen mit der Live-Erfassung.' },
   shop: { title: 'Shop', soonTitle: 'Demnächst', soon: 'Vereinsshops sind unterwegs: Trikots, Caps und mehr direkt von deinem Verein.' },
+  club: { title: 'Verein', subtitle: 'Deine Vereine und alle Vereine zum Folgen', signIn: 'Melde dich an, um deine Vereine zu sehen und zu verwalten.', create: 'Verein gründen', createHint: 'Führe deinen Verein: Teams, Kader, Spiele und Anwesenheit.', mine: 'Meine Vereine', browse: 'Vereine entdecken', search: 'Vereine suchen', none: 'Noch keine Vereine.', noMatch: 'Kein Verein gefunden.', noneMine: 'Du bist noch in keinem Verein. Gründe einen oder folge Teams aus den Vereinen unten.', teams: '{n} Teams', leagues: '{n} Ligen', playerOf: 'Spieler', parentOf: 'Elternteil von {name}', manage: 'Verwalten', teamsTitle: 'Teams', players: 'Spieler', games: 'Letzte Spiele', noTeams: 'Noch keine Teams.', noPlayers: 'Noch keine Spieler.', noGames: 'Noch keine Spiele.', leaguesTitle: 'Ligen' },
   follow: { follow: 'Folgen', following: 'Gefolgt' },
   common: {
     save: 'Speichern', cancel: 'Abbrechen', search: 'Suchen', accept: 'Annehmen', decline: 'Ablehnen', approve: 'Genehmigen',
@@ -1134,7 +1137,7 @@ export const de: DeepStrings<Strings> = {
 };
 
 export const ja: DeepStrings<Strings> = {
-  tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', profile: 'プロフィール' },
+  tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', club: 'クラブ', profile: 'プロフィール' },
   home: {
     title: 'ホーム', myNext: '次の試合', following: 'フォロー中', latest: '最新の試合', leagues: 'リーグ',
     live: 'ライブ中の試合', standings: '順位表', watchedLeagues: 'フォロー中のリーグ',
@@ -1147,6 +1150,7 @@ export const ja: DeepStrings<Strings> = {
   },
   stats: { title: 'スタッツ', subtitle: '各大会の個人成績ランキング', empty: 'まだ大会はありません。', more: '選手成績はライブ記録の導入後に追加されます。' },
   shop: { title: 'ショップ', soonTitle: '近日公開', soon: 'クラブショップを準備中です。ユニフォームや帽子などをクラブから直接購入できます。' },
+  club: { title: 'クラブ', subtitle: '自分のクラブと、フォローできるすべてのクラブ', signIn: 'ログインすると自分のクラブを確認・管理できます。', create: 'クラブを作成', createHint: 'チーム、選手名簿、試合、出欠をまとめて管理できます。', mine: '自分のクラブ', browse: 'クラブを探す', search: 'クラブを検索', none: 'クラブはまだありません。', noMatch: '該当するクラブはありません。', noneMine: 'まだクラブに入っていません。クラブを作るか、下のクラブのチームをフォローしましょう。', teams: '{n}チーム', leagues: '{n}リーグ', playerOf: '選手', parentOf: '{name}の保護者', manage: '管理', teamsTitle: 'チーム', players: '選手', games: '最近の試合', noTeams: 'チームはまだありません。', noPlayers: '選手はまだいません。', noGames: '試合はまだありません。', leaguesTitle: 'リーグ' },
   follow: { follow: 'フォロー', following: 'フォロー中' },
   common: {
     save: '保存', cancel: 'キャンセル', search: '検索', accept: '承諾', decline: '辞退', approve: '承認',

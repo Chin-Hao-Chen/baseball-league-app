@@ -73,7 +73,7 @@ export default function LeagueScreen() {
       </Section>
       <Section title={t('league.clubs')}>
         {clubs.map((c) => (
-          <ListItem key={c.club!.id} leading={<TeamBadge name={c.club!.name} />} title={c.club!.name} />
+          <ListItem key={c.club!.id} href={`/club/${c.club!.id}`} leading={<TeamBadge name={c.club!.name} />} title={c.club!.name} />
         ))}
       </Section>
     </Screen>
