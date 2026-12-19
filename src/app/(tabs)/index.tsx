@@ -10,32 +10,20 @@ import { EmptyState, ErrorText, ListItem, Screen, Section, Segmented, TeamBadge 
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useCompetitions } from '@/lib/competitions';
-import { useFollows } from '@/lib/follows';
+import { useLeagueScope } from '@/lib/league-scope';
 import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 
-type LeagueRow = { id: string; name: string };
 type Entry = { status: string; team: { id: string; name: string; logo_url: string | null } | null };
 
 // Home（由上往下）：即時比賽 → 聯盟排名表 → 觀看的聯盟（追蹤多個聯盟時，頂部可切換聯盟）；球員與家長最後再加上「我的下一場」可回覆出勤
 export default function HomeScreen() {
   const { t } = useI18n();
   const { roles } = useAuth();
-  const follows = useFollows();
   const hasPeople = Boolean(roles.player) || roles.children.length > 0;
   const [picked, setPicked] = useState<string | null>(null);
-  const [pickedLeague, setPickedLeague] = useState<string | null>(null);
-
-  const { data: leagues } = useLoad(
-    () => must<LeagueRow[]>(supabase.from('leagues').select('id, name').order('name')),
-    [],
-  );
-  // 有追蹤聯盟時只列追蹤的；還沒追蹤任何聯盟時列出全部，方便點 ☆ 追蹤
-  const followingLeagues = leagues?.filter((l) => follows.leagues.has(l.id)) ?? [];
-  const shownLeagues = followingLeagues.length ? followingLeagues : (leagues ?? []);
-  // 有兩個以上聯盟可看時（追蹤的聯盟，或還沒追蹤時的全部聯盟），即時比賽與排名表用同一個聯盟切換
-  const switchable = shownLeagues.length > 1;
-  const league = switchable ? (shownLeagues.find((l) => l.id === pickedLeague) ?? shownLeagues[0]) : null;
+  // 聯盟切換與 Games、Stats 分頁共用：在這裡切換，其他分頁也跟著換
+  const { leagues, followingLeagues, shownLeagues, switchable, league, pickLeague: setPickedLeague } = useLeagueScope();
 
   const { data: allCompetitions, error } = useCompetitions();
   const competitions = league ? allCompetitions?.filter((c) => c.league_id === league.id) : allCompetitions;
