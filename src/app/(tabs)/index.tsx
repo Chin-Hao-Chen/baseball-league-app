@@ -54,7 +54,7 @@ export default function HomeScreen() {
     <Screen tab title={t('home.title')} subtitle={t('explore.subtitle')} headerRight={<ProfileButton />}>
       <ErrorText message={error} />
       {switchable ? (
-        <Segmented wrap options={shownLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
+        <Segmented scroll options={shownLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
       ) : null}
       <Section title={t('home.live')}>
         <LiveGames leagueId={league?.id} />

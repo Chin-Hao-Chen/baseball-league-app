@@ -298,38 +298,48 @@ export function Segmented<T extends string>({
   value,
   onChange,
   wrap,
+  scroll,
 }: {
   options: { value: T; label: string; color?: string }[];
   value: T | null;
   onChange: (v: T) => void;
   wrap?: boolean;
+  // 標籤排成一列，左右滑動（延伸到畫面邊緣）
+  scroll?: boolean;
 }) {
   const theme = useTheme();
+  const chip = wrap || scroll;
+  const chips = options.map((o) => {
+    const on = o.value === value;
+    return (
+      <Pressable
+        key={o.value}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        onPress={() => onChange(o.value)}
+        style={[
+          chip ? styles.chip : styles.segment,
+          chip && { backgroundColor: on ? theme.brand : theme.backgroundElement, borderColor: on ? theme.brand : theme.border },
+          !chip && on && { backgroundColor: o.color ?? theme.brand },
+        ]}>
+        <ThemedText
+          type="small"
+          numberOfLines={1}
+          style={{ fontWeight: on ? 800 : 600, color: on ? theme.textOnBrand : chip ? theme.text : theme.textSecondary }}>
+          {o.label}
+        </ThemedText>
+      </Pressable>
+    );
+  });
+  if (scroll) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chipScrollContent}>
+        {chips}
+      </ScrollView>
+    );
+  }
   return (
-    <View style={[wrap ? styles.chips : styles.segmented, !wrap && { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.value)}
-            style={[
-              wrap ? styles.chip : styles.segment,
-              wrap && { backgroundColor: on ? theme.brand : theme.backgroundElement, borderColor: on ? theme.brand : theme.border },
-              !wrap && on && { backgroundColor: o.color ?? theme.brand },
-            ]}>
-            <ThemedText
-              type="small"
-              numberOfLines={1}
-              style={{ fontWeight: on ? 800 : 600, color: on ? theme.textOnBrand : wrap ? theme.text : theme.textSecondary }}>
-              {o.label}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <View style={[wrap ? styles.chips : styles.segmented, !wrap && { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>{chips}</View>
   );
 }
 
@@ -364,6 +374,8 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', padding: 3, borderRadius: Radius.md, gap: 3, borderWidth: Line },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 9 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipScroll: { marginHorizontal: -(Spacing.three + 4), flexGrow: 0 },
+  chipScrollContent: { flexDirection: 'row', gap: 6, paddingHorizontal: Spacing.three + 4 },
   chip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: Radius.sm, borderWidth: Line },
 });
 
