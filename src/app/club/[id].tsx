@@ -20,7 +20,7 @@ type Club = {
 
 type Player = { id: string; first_name: string; last_name: string; photo_url: string | null; positions: string[]; archived_at: string | null };
 
-// 公開俱樂部頁：一鍵追蹤整個俱樂部（＝它所有的球隊）、所屬聯盟、球隊（也可單隊追蹤）、球員名單、近期比賽；有管理角色的人多一個「管理」按鈕
+// 公開俱樂部頁：一鍵追蹤整個俱樂部（＝它所有的球隊），名稱下直接是球隊（也可單隊追蹤）、球員、近期比賽、球員名單、近期比賽；有管理角色的人多一個「管理」按鈕
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
@@ -82,18 +82,6 @@ export default function ClubScreen() {
         </Card>
       }>
       <ErrorText message={error} />
-      {leagues.length ? (
-        <Section title={t('club.leaguesTitle')}>
-          {leagues.map((l) => (
-            <ListItem
-              key={l.id}
-              href={`/league/${l.id}`}
-              leading={<TeamBadge name={l.name} />}
-              title={l.name}
-            />
-          ))}
-        </Section>
-      ) : null}
       <Section title={t('club.teamsTitle')}>
         {teams.length === 0 ? <EmptyState icon="people-outline" text={t('club.noTeams')} /> : null}
         {teams.map((x) => (
