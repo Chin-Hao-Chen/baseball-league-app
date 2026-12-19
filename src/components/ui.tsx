@@ -141,7 +141,7 @@ export function Grow({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1 }}>{children}</View>;
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
@@ -150,7 +150,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       </ThemedText>
       <TextInput
         placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}
         {...props}
       />
     </View>

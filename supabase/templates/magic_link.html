@@ -1,0 +1,10 @@
+<!-- Supabase > Authentication > Emails > Templates > "Magic Link"（已有帳號的人登入時寄出） -->
+<!-- 主旨建議：Your sign-in code: {{ .Token }} -->
+<div style="font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 420px; margin: 0 auto; padding: 24px;">
+  <h2 style="margin: 0 0 12px;">Your sign-in code</h2>
+  <p style="margin: 0 0 16px; color: #555;">Enter this code in the app:</p>
+  <p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; margin: 0 0 24px;">{{ .Token }}</p>
+  <p style="margin: 0 0 8px; color: #555;">Or tap this link on the phone where the app is installed:</p>
+  <p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}">Sign in</a></p>
+  <p style="margin: 0; color: #999; font-size: 12px;">The code expires in one hour. If you didn't ask for it, you can ignore this email.</p>
+</div>

@@ -13,6 +13,8 @@ import { rememberReturnTo } from '@/lib/return-to';
 import { supabase } from '@/lib/supabase';
 
 const RESEND_SECONDS = 60;
+// Supabase 預設寄 6 位數驗證碼（Authentication > Providers > Email > Email OTP Length）
+const CODE_LENGTH = 6;
 
 // 打開手機的郵件 App（iOS：內建 Mail；Android：系統選擇的郵件 App）
 async function openMailApp() {
@@ -28,22 +30,34 @@ async function openMailApp() {
   }
 }
 
-// 目前用 Supabase 內建寄信，寄出的是「登入連結」。
-// 之後接上自己的寄信服務（SMTP）並在信件範本加入 {{ .Token }}，就能改回輸入 6 位數驗證碼。
+// 把 Supabase 的錯誤換成使用者看得懂的訊息
+function friendlyError(err: { message: string; status?: number }): string {
+  const msg = err.message.toLowerCase();
+  if (err.status === 429 || msg.includes('rate limit') || msg.includes('security purposes')) return 'errors.rateLimit';
+  if (msg.includes('expired') || (msg.includes('invalid') && msg.includes('token'))) return 'errors.badCode';
+  if (msg.includes('invalid login')) return 'errors.wrongPassword';
+  if (msg.includes('not confirmed')) return 'errors.notConfirmed';
+  return err.message;
+}
+
+// 登入只有一條主路：輸入 Email → 收 6 位數驗證碼 → 輸入。第一次使用會自動建立帳號。
+// 信裡同時有登入連結，點連結會經過 auth-callback 一樣完成登入。
+// 已在個人頁設定密碼的人，可以改用密碼登入（這裡不提供建立帳號）。
 export default function SignInScreen() {
   const { t } = useI18n();
   const theme = useTheme();
   const { session } = useAuth();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
-  const [mode, setMode] = useState<'link' | 'password'>('link');
+  const [mode, setMode] = useState<'code' | 'password'>('code');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 已登入（例如在別的分頁完成登入）就關掉這個視窗
+  // 已登入（例如點了信裡的連結）就關掉這個視窗
   useEffect(() => {
     if (session && router.canGoBack()) router.back();
   }, [session]);
@@ -54,7 +68,7 @@ export default function SignInScreen() {
     return () => clearTimeout(timer);
   }, [wait]);
 
-  async function send() {
+  async function sendCode() {
     const address = email.trim().toLowerCase();
     setBusy(true);
     setError(null);
@@ -64,89 +78,85 @@ export default function SignInScreen() {
       options: { shouldCreateUser: true, emailRedirectTo: authRedirectUrl },
     });
     setBusy(false);
-    if (error) {
-      setError(error.status === 429 || /rate limit/i.test(error.message) ? 'errors.rateLimit' : error.message);
-      return;
-    }
+    if (error) return setError(friendlyError(error));
     setSentTo(address);
+    setCode('');
     setWait(RESEND_SECONDS);
   }
 
-  // 測試用的 Email＋密碼登入。登入成功後上方的 useEffect 會自動關掉這個視窗
-  async function withPassword(kind: 'signIn' | 'signUp') {
-    const address = email.trim().toLowerCase();
+  async function verify(token: string) {
+    if (!sentTo || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.auth.verifyOtp({ email: sentTo, token, type: 'email' });
+    setBusy(false);
+    // 成功後上方的 useEffect 會關掉這個視窗
+    if (error) setError(friendlyError(error));
+  }
+
+  function onCodeChange(value: string) {
+    const digits = value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    setCode(digits);
+    if (digits.length === CODE_LENGTH) verify(digits);
+  }
+
+  async function signInWithPassword() {
     setBusy(true);
     setError(null);
     await rememberReturnTo(returnTo);
-    const result =
-      kind === 'signIn'
-        ? await supabase.auth.signInWithPassword({ email: address, password })
-        : await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: authRedirectUrl } });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     setBusy(false);
-    const err = result.error;
-    if (err) {
-      const msg = err.message.toLowerCase();
-      setError(
-        msg.includes('invalid login')
-          ? 'errors.wrongPassword'
-          : msg.includes('not confirmed')
-            ? 'errors.notConfirmed'
-            : msg.includes('password')
-              ? 'errors.weakPassword'
-              : err.status === 429 || msg.includes('rate limit')
-                ? 'errors.rateLimit'
-                : msg.includes('already registered')
-                  ? 'errors.duplicate'
-                  : err.message,
-      );
-      return;
-    }
-    // 需要先確認 Email 時，Supabase 不會回傳登入狀態，而是寄出確認信
-    if (kind === 'signUp' && !result.data.session) {
-      setSentTo(address);
-      setWait(RESEND_SECONDS);
-    }
+    if (error) setError(friendlyError(error));
   }
 
   const validEmail = /\S+@\S+\.\S+/.test(email);
 
   if (sentTo) {
-    const tip = (icon: 'phone-portrait-outline' | 'mail-unread-outline', text: string) => (
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <Icon name={icon} size={18} />
-        <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>
-          {text}
-        </ThemedText>
-      </View>
-    );
     return (
       <Screen>
         <Card>
           <IconTile name="mail-open" tone="success" />
           <ThemedText type="subtitle">{t('signIn.sentTitle')}</ThemedText>
           <ThemedText themeColor="textSecondary">{t('signIn.sent')}</ThemedText>
-          <View style={{ backgroundColor: theme.backgroundSelected, borderRadius: 12, padding: 12 }}>
-            <ThemedText type="headline" style={{ textAlign: 'center' }}>
-              {sentTo}
-            </ThemedText>
-          </View>
-          {tip('phone-portrait-outline', t('signIn.tipSamePhone'))}
-          {tip('mail-unread-outline', t('signIn.tipSpam'))}
-          {Platform.OS !== 'web' ? <Button icon="mail" label={t('signIn.openMail')} onPress={openMailApp} /> : null}
+          <ThemedText type="headline">{sentTo}</ThemedText>
+          <Field
+            label={t('signIn.code')}
+            value={code}
+            onChangeText={onCodeChange}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            maxLength={CODE_LENGTH}
+            placeholder={'0'.repeat(CODE_LENGTH)}
+            style={{ fontSize: 28, letterSpacing: 10, textAlign: 'center', fontVariant: ['tabular-nums'] }}
+            autoFocus
+          />
           <ErrorText message={error} />
+          <Button
+            icon="log-in-outline"
+            label={t('signIn.verify')}
+            onPress={() => verify(code)}
+            busy={busy}
+            disabled={code.length !== CODE_LENGTH}
+          />
+          {Platform.OS !== 'web' ? <Button icon="mail" label={t('signIn.openMail')} variant="secondary" onPress={openMailApp} /> : null}
+          <View style={{ gap: 8 }}>
+            <Tip icon="link-outline" text={t('signIn.codeHint')} color={theme.textSecondary} />
+            <Tip icon="mail-unread-outline" text={t('signIn.tipSpam')} color={theme.textSecondary} />
+          </View>
           <Button
             icon="refresh"
             label={wait > 0 ? t('signIn.resendIn', { s: wait }) : t('signIn.resend')}
-            variant="secondary"
-            disabled={wait > 0}
-            busy={busy}
-            onPress={send}
+            variant="ghost"
+            disabled={wait > 0 || busy}
+            onPress={sendCode}
           />
           <Button
             label={t('signIn.differentEmail')}
             variant="ghost"
             onPress={() => {
               setSentTo(null);
+              setCode('');
               setError(null);
             }}
           />
@@ -155,73 +165,70 @@ export default function SignInScreen() {
     );
   }
 
-  const emailField = (
-    <Field
-      label={t('signIn.email')}
-      value={email}
-      onChangeText={setEmail}
-      autoCapitalize="none"
-      autoCorrect={false}
-      keyboardType="email-address"
-      autoComplete="email"
-      textContentType="emailAddress"
-      returnKeyType={mode === 'link' ? 'send' : 'next'}
-      onSubmitEditing={() => mode === 'link' && validEmail && send()}
-      placeholder="name@example.com"
-      autoFocus
-    />
-  );
+  const canSubmit = mode === 'code' ? validEmail : validEmail && password.length > 0;
+  const submit = mode === 'code' ? sendCode : signInWithPassword;
 
   return (
     <Screen>
       <Card>
-        <IconTile name={mode === 'link' ? 'baseball' : 'key'} />
-        <ThemedText type="subtitle">{t('profile.signInOrUp')}</ThemedText>
-        <ThemedText themeColor="textSecondary">{mode === 'link' ? t('signIn.intro') : t('signIn.passwordIntro')}</ThemedText>
-        {emailField}
+        <IconTile name={mode === 'code' ? 'baseball' : 'key'} />
+        <ThemedText type="subtitle">{t('signIn.title')}</ThemedText>
+        <ThemedText themeColor="textSecondary">{mode === 'code' ? t('signIn.intro') : t('signIn.passwordIntro')}</ThemedText>
+        <Field
+          label={t('signIn.email')}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType={mode === 'code' ? 'send' : 'next'}
+          onSubmitEditing={() => mode === 'code' && canSubmit && submit()}
+          placeholder="name@example.com"
+          autoFocus
+        />
         {mode === 'password' ? (
           <Field
-            label={`${t('signIn.password')} (${t('signIn.passwordHint')})`}
+            label={t('signIn.password')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             autoCapitalize="none"
-            autoComplete="password"
+            autoComplete="current-password"
             textContentType="password"
             returnKeyType="go"
-            onSubmitEditing={() => validEmail && password.length >= 6 && withPassword('signIn')}
+            onSubmitEditing={() => canSubmit && submit()}
           />
         ) : null}
         <ErrorText message={error} />
-        {mode === 'link' ? (
-          <Button icon="paper-plane" label={t('signIn.send')} onPress={send} busy={busy} disabled={!validEmail} />
-        ) : (
-          <>
-            <Button
-              icon="log-in-outline"
-              label={t('signIn.signInButton')}
-              onPress={() => withPassword('signIn')}
-              busy={busy}
-              disabled={!validEmail || password.length < 6}
-            />
-            <Button
-              icon="person-add-outline"
-              label={t('signIn.createAccount')}
-              variant="secondary"
-              onPress={() => withPassword('signUp')}
-              disabled={busy || !validEmail || password.length < 6}
-            />
-          </>
-        )}
         <Button
-          label={mode === 'link' ? t('signIn.usePassword') : t('signIn.useLink')}
+          icon={mode === 'code' ? 'paper-plane' : 'log-in-outline'}
+          label={mode === 'code' ? t('signIn.send') : t('signIn.signInButton')}
+          onPress={submit}
+          busy={busy}
+          disabled={!canSubmit}
+        />
+        <Button
+          label={mode === 'code' ? t('signIn.usePassword') : t('signIn.useCode')}
           variant="ghost"
           onPress={() => {
-            setMode(mode === 'link' ? 'password' : 'link');
+            setMode(mode === 'code' ? 'password' : 'code');
             setError(null);
           }}
         />
       </Card>
     </Screen>
+  );
+}
+
+function Tip({ icon, text, color }: { icon: 'link-outline' | 'mail-unread-outline'; text: string; color: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <Icon name={icon} size={18} />
+      <ThemedText type="small" style={{ flex: 1, color }}>
+        {text}
+      </ThemedText>
+    </View>
   );
 }
