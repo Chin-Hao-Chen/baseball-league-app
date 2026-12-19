@@ -8,8 +8,8 @@ export const en = {
     followHint: 'Tap ☆ on a league or team to follow it. Its games will show up here.',
   },
   games: {
-    title: 'Games', mine: 'Mine', all: 'All', upcoming: 'Upcoming', results: 'Results',
-    emptyMine: 'No games for your teams or the teams you follow.', empty: 'No games here yet.',
+    title: 'Games', upcoming: 'Upcoming', results: 'Results',
+    empty: 'No games here yet.',
   },
   stats: { title: 'Stats', subtitle: 'Player leaders for every competition', empty: 'No competitions yet.', more: 'Player stats arrive with live scoring.' },
   shop: { title: 'Shop', soonTitle: 'Coming soon', soon: 'Club shops are on the way: jerseys, caps and more, straight from your club.' },
@@ -385,8 +385,8 @@ export const fr: DeepStrings<Strings> = {
     followHint: 'Touchez ☆ sur une ligue ou une équipe pour la suivre. Ses matchs apparaîtront ici.',
   },
   games: {
-    title: 'Matchs', mine: 'Les miens', all: 'Tous', upcoming: 'À venir', results: 'Résultats',
-    emptyMine: 'Aucun match pour vos équipes ou celles que vous suivez.', empty: 'Aucun match pour le moment.',
+    title: 'Matchs', upcoming: 'À venir', results: 'Résultats',
+    empty: 'Aucun match pour le moment.',
   },
   stats: { title: 'Stats', subtitle: 'Meilleurs joueurs de chaque compétition', empty: 'Aucune compétition pour le moment.', more: 'Les statistiques des joueurs arriveront avec la saisie en direct.' },
   shop: { title: 'Boutique', soonTitle: 'Bientôt disponible', soon: 'Les boutiques des clubs arrivent : maillots, casquettes et plus, directement de votre club.' },
@@ -759,8 +759,8 @@ export const de: DeepStrings<Strings> = {
     followHint: 'Tippe bei einer Liga oder einem Team auf ☆, um zu folgen. Die Spiele erscheinen dann hier.',
   },
   games: {
-    title: 'Spiele', mine: 'Meine', all: 'Alle', upcoming: 'Kommend', results: 'Ergebnisse',
-    emptyMine: 'Keine Spiele deiner oder gefolgter Teams.', empty: 'Noch keine Spiele.',
+    title: 'Spiele', upcoming: 'Kommend', results: 'Ergebnisse',
+    empty: 'Noch keine Spiele.',
   },
   stats: { title: 'Statistik', subtitle: 'Bestenlisten aller Wettbewerbe', empty: 'Noch keine Wettbewerbe.', more: 'Spielerstatistiken kommen mit der Live-Erfassung.' },
   shop: { title: 'Shop', soonTitle: 'Demnächst', soon: 'Vereinsshops sind unterwegs: Trikots, Caps und mehr direkt von deinem Verein.' },
@@ -1133,8 +1133,8 @@ export const ja: DeepStrings<Strings> = {
     followHint: 'リーグやチームの ☆ をタップしてフォローすると、その試合がここに表示されます。',
   },
   games: {
-    title: '試合', mine: '自分', all: 'すべて', upcoming: '今後', results: '結果',
-    emptyMine: '自分のチームやフォロー中のチームの試合はありません。', empty: 'まだ試合はありません。',
+    title: '試合', upcoming: '今後', results: '結果',
+    empty: 'まだ試合はありません。',
   },
   stats: { title: 'スタッツ', subtitle: '各大会の個人成績ランキング', empty: 'まだ大会はありません。', more: '選手成績はライブ記録の導入後に追加されます。' },
   shop: { title: 'ショップ', soonTitle: '近日公開', soon: 'クラブショップを準備中です。ユニフォームや帽子などをクラブから直接購入できます。' },
