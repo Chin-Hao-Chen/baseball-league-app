@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, EmptyState, ErrorText, ListItem, Screen, Section, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { clubRole, useAuth } from '@/lib/auth';
+import { useFollows } from '@/lib/follows';
 import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 
@@ -19,12 +20,13 @@ type Club = {
 
 type Player = { id: string; first_name: string; last_name: string; photo_url: string | null; positions: string[]; archived_at: string | null };
 
-// 公開俱樂部頁：所屬聯盟、球隊（可追蹤）、球員名單、近期比賽；有管理角色的人多一個「管理」按鈕
+// 公開俱樂部頁：一鍵追蹤整個俱樂部（＝它所有的球隊）、所屬聯盟、球隊（也可單隊追蹤）、球員名單、近期比賽；有管理角色的人多一個「管理」按鈕
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const { roles } = useAuth();
   const role = clubRole(roles, id);
+  const follows = useFollows();
 
   const { data, error } = useLoad(async () => {
     const club = await must<Club>(
@@ -50,6 +52,7 @@ export default function ClubScreen() {
   if (!data) return <Screen><ErrorText message={error} /></Screen>;
   const { club, players, games } = data;
   const teams = club.teams.filter((x) => !x.archived_at && !x.is_external);
+  const followingAll = teams.length > 0 && teams.every((x) => follows.teams.has(x.id));
   const leagues = club.league_clubs.filter((l) => l.status === 'active' && l.league).map((l) => l.league!);
 
   return (
@@ -67,6 +70,14 @@ export default function ClubScreen() {
               </ThemedText>
             </View>
           </View>
+          {teams.length ? (
+            <Button
+              variant="secondary"
+              icon={followingAll ? 'star' : 'star-outline'}
+              label={followingAll ? t('club.followingClub') : t('club.followClub')}
+              onPress={() => follows.setTeams(teams.map((x) => x.id), !followingAll)}
+            />
+          ) : null}
           {role ? <Button icon="settings-outline" label={t('club.manage')} onPress={() => router.push(`/manage/club?id=${club.id}`)} /> : null}
         </Card>
       }>
@@ -79,8 +90,6 @@ export default function ClubScreen() {
               href={`/league/${l.id}`}
               leading={<TeamBadge name={l.name} />}
               title={l.name}
-              trailingAction
-              trailing={<FollowButton kind="league" id={l.id} />}
             />
           ))}
         </Section>
