@@ -3,9 +3,8 @@ export const en = {
   tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', club: 'Club', profile: 'Profile' },
   home: {
     title: 'Home', myNext: 'My next games', following: 'Following', latest: 'Latest games', leagues: 'Leagues',
-    live: 'Live games', standings: 'Standings', watchedLeagues: 'Leagues you follow',
+    live: 'Live games', standings: 'Standings',
     noLive: 'No games are live right now.', noLiveNext: 'No games are live right now. Next up:',
-    followHint: 'Tap ☆ on a league or team to follow it. Its games will show up here.',
   },
   games: {
     title: 'Games', upcoming: 'Upcoming', results: 'Results',
@@ -380,9 +379,8 @@ export const fr: DeepStrings<Strings> = {
   tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', club: 'Club', profile: 'Profil' },
   home: {
     title: 'Accueil', myNext: 'Mes prochains matchs', following: 'Suivis', latest: 'Derniers matchs', leagues: 'Ligues',
-    live: 'Matchs en direct', standings: 'Classement', watchedLeagues: 'Ligues suivies',
+    live: 'Matchs en direct', standings: 'Classement',
     noLive: 'Aucun match en direct pour le moment.', noLiveNext: 'Aucun match en direct pour le moment. Prochain match :',
-    followHint: 'Touchez ☆ sur une ligue ou une équipe pour la suivre. Ses matchs apparaîtront ici.',
   },
   games: {
     title: 'Matchs', upcoming: 'À venir', results: 'Résultats',
@@ -754,9 +752,8 @@ export const de: DeepStrings<Strings> = {
   tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', club: 'Verein', profile: 'Profil' },
   home: {
     title: 'Start', myNext: 'Meine nächsten Spiele', following: 'Gefolgt', latest: 'Neueste Spiele', leagues: 'Ligen',
-    live: 'Live-Spiele', standings: 'Tabelle', watchedLeagues: 'Gefolgte Ligen',
+    live: 'Live-Spiele', standings: 'Tabelle',
     noLive: 'Gerade läuft kein Spiel.', noLiveNext: 'Gerade läuft kein Spiel. Als Nächstes:',
-    followHint: 'Tippe bei einer Liga oder einem Team auf ☆, um zu folgen. Die Spiele erscheinen dann hier.',
   },
   games: {
     title: 'Spiele', upcoming: 'Kommend', results: 'Ergebnisse',
@@ -1128,9 +1125,8 @@ export const ja: DeepStrings<Strings> = {
   tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', club: 'クラブ', profile: 'プロフィール' },
   home: {
     title: 'ホーム', myNext: '次の試合', following: 'フォロー中', latest: '最新の試合', leagues: 'リーグ',
-    live: 'ライブ中の試合', standings: '順位表', watchedLeagues: 'フォロー中のリーグ',
+    live: 'ライブ中の試合', standings: '順位表',
     noLive: '現在ライブ中の試合はありません。', noLiveNext: '現在ライブ中の試合はありません。次の試合：',
-    followHint: 'リーグやチームの ☆ をタップしてフォローすると、その試合がここに表示されます。',
   },
   games: {
     title: '試合', upcoming: '今後', results: '結果',

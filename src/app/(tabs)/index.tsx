@@ -1,14 +1,11 @@
 import { useState } from 'react';
 
-import { FollowButton } from '@/components/follow-button';
 import { gameSelect } from '@/components/game-card';
 import { LiveGames } from '@/components/live-games';
-import { MyGames } from '@/components/my-games';
 import { ProfileButton } from '@/components/profile-button';
 import { StandingsTable, type ScoredGame } from '@/components/standings';
 import { EmptyState, ErrorText, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/lib/auth';
 import { useCompetitions } from '@/lib/competitions';
 import { useLeagueScope } from '@/lib/league-scope';
 import { supabase } from '@/lib/supabase';
@@ -16,14 +13,12 @@ import { must, useLoad } from '@/lib/use-load';
 
 type Entry = { status: string; team: { id: string; name: string; logo_url: string | null } | null };
 
-// Home（由上往下）：球員與家長先看到「我的下一場」可直接回覆出勤 → 即時比賽 → 聯盟排名表 → 觀看的聯盟（追蹤多個聯盟時可切換聯盟）
+// Home（由上往下）：聯盟切換 → 即時比賽 → 聯盟排名表 → 所有聯盟。只放公開資訊，每個人看到的都一樣（個人的「我的下一場」在 Club 分頁）
 export default function HomeScreen() {
   const { t } = useI18n();
-  const { roles } = useAuth();
-  const hasPeople = Boolean(roles.player) || roles.children.length > 0;
   const [picked, setPicked] = useState<string | null>(null);
   // 聯盟切換與 Games、Stats 分頁共用：在這裡切換，其他分頁也跟著換
-  const { leagues, followingLeagues, shownLeagues, switchable, league, pickLeague: setPickedLeague } = useLeagueScope();
+  const { leagues, shownLeagues, switchable, league, pickLeague: setPickedLeague } = useLeagueScope();
 
   const { data: allCompetitions, error } = useCompetitions();
   const competitions = league ? allCompetitions?.filter((c) => c.league_id === league.id) : allCompetitions;
@@ -41,11 +36,6 @@ export default function HomeScreen() {
   return (
     <Screen tab title={t('home.title')} subtitle={t('explore.subtitle')} headerRight={<ProfileButton />}>
       <ErrorText message={error} />
-      {hasPeople ? (
-        <Section title={t('home.myNext')}>
-          <MyGames limit={3} />
-        </Section>
-      ) : null}
       {switchable ? (
         <Segmented scroll options={shownLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
       ) : null}
@@ -58,22 +48,14 @@ export default function HomeScreen() {
         {competitions && competitions.length > 1 ? (
           <Segmented wrap options={competitions.map((c) => ({ value: c.id, label: c.name }))} value={current?.id ?? null} onChange={setPicked} />
         ) : null}
-        {table ? <StandingsTable teams={table.teams} games={table.games} /> : null}
+        {table ? <StandingsTable teams={table.teams} games={table.games} follow={false} /> : null}
       </Section>
 
-      <Section title={followingLeagues.length ? t('home.watchedLeagues') : t('home.leagues')}>
+      <Section title={t('home.leagues')}>
         {leagues?.length === 0 && <EmptyState icon="trophy-outline" text={t('explore.empty')} />}
         {shownLeagues.map((l) => (
-          <ListItem
-            key={l.id}
-            href={`/league/${l.id}`}
-            leading={<TeamBadge name={l.name} size={44} />}
-            title={l.name}
-            trailingAction
-            trailing={<FollowButton kind="league" id={l.id} />}
-          />
+          <ListItem key={l.id} href={`/league/${l.id}`} leading={<TeamBadge name={l.name} size={44} />} title={l.name} />
         ))}
-        {leagues && leagues.length > 0 && !followingLeagues.length ? <EmptyState icon="star-outline" text={t('home.followHint')} /> : null}
       </Section>
 
     </Screen>

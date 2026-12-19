@@ -24,7 +24,7 @@ const FollowsContext = createContext<FollowsState>({
   toggle: async () => {},
 });
 
-// 球迷追蹤的聯盟、球隊與球員；Home 與 Game 分頁用來挑出「我關心的比賽」
+// 球迷追蹤的聯盟、球隊與球員（聯盟、球隊、球員頁上的 ☆）
 export function FollowsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
