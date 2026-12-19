@@ -19,7 +19,7 @@ export type Roles = {
 export type MyPlayer = { id: string; club_id: string; first_name: string; last_name: string; club: { name: string } | null };
 
 // 俱樂部用我的登入 Email 建立、等我確認的球員檔案
-export type Child = { id: string; first_name: string; last_name: string; club: { name: string } | null };
+export type Child = { id: string; club_id: string; first_name: string; last_name: string; club: { name: string } | null };
 
 export type PlayerInvite = { player_id: string; first_name: string; last_name: string; club_name: string };
 
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('players').select('id, club_id, first_name, last_name, club:clubs(name)').eq('user_id', userId).order('created_at'),
       supabase.from('profiles').select('onboarded_at').eq('id', userId).maybeSingle(),
       supabase.rpc('my_player_invites'),
-      supabase.from('player_guardians').select('player:players(id, first_name, last_name, club:clubs(name))').eq('user_id', userId),
+      supabase.from('player_guardians').select('player:players(id, club_id, first_name, last_name, club:clubs(name))').eq('user_id', userId),
       supabase.rpc('my_guardian_invites'),
     ]);
     const kids = ((children.data ?? []) as unknown as { player: Child | null }[]).flatMap((g) => (g.player ? [g.player] : []));
