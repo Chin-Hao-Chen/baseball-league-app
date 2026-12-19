@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { AddPanel, Button, ErrorText, Field, IconTile, ListItem, Pill, Section, Segmented, type IconName } from '@/components/ui';
+import { AddPanel, Button, ErrorText, Field, IconTile, ListItem, Pill, Segmented, type IconName } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { useAuth, type OrgRole } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -13,14 +13,14 @@ export function RolePill({ role }: { role: OrgRole }) {
   return <Pill label={t(`access.${role}`)} tone={roleTone[role]} />;
 }
 
-// 管理：列出我有角色的所有聯盟與俱樂部，點進去就是切換到那一個；沒有任何聯盟或俱樂部時整區不顯示
+// 管理：列出我有角色的所有聯盟與俱樂部，點進去就是那一個的管理頁；沒有任何聯盟或俱樂部時不顯示（放在個人頁 › 管理裡，頁面本身已有標題）
 export function ManageSection() {
   const { session, roles } = useAuth();
   const { t } = useI18n();
   if (!session || (roles.leagues.length === 0 && roles.clubs.length === 0)) return null;
 
   return (
-    <Section title={t('profile.manage')}>
+    <>
       {roles.leagues.map((l) => (
         <ListItem
           key={`l-${l.id}`}
@@ -41,7 +41,7 @@ export function ManageSection() {
           trailing={<RolePill role={c.role} />}
         />
       ))}
-    </Section>
+    </>
   );
 }
 

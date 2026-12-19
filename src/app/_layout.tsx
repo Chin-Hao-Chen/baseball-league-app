@@ -51,7 +51,6 @@ function AppStack() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', title: '', headerShadowVisible: false, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.brand }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: t('signIn.title') }} />
-        <Stack.Screen name="profile" />
         <Stack.Screen name="score/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ presentation: 'modal', gestureEnabled: false, headerShown: false }} />

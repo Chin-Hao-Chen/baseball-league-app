@@ -116,6 +116,7 @@ export const en = {
     allIn: 'Every club player is already on this roster. Add new players on the club page first.',
   },
   profile: {
+    appearance: 'Language & look', manageHint: 'Your leagues and clubs', manageCreateHint: 'Start a league or club', playerHint: 'Link your profile to check in', transferHint: 'Move to another club', childrenHint: 'Check in for your kids', passwordShortHint: 'Sign in without an email',
     manage: 'Manage', settings: 'Settings',
     password: 'Password', passwordHint: 'Set a password so you can sign in without waiting for an email.', newPassword: 'New password', savePassword: 'Save password', passwordSaved: 'Password saved.',
     title: 'Profile', signedOut: 'Scores, standings and schedules are open to everyone. Sign in to check in for games or run a league or club.',
@@ -492,6 +493,7 @@ export const fr: DeepStrings<Strings> = {
     allIn: "Tous les joueurs du club sont déjà dans l'effectif. Ajoutez d'abord de nouveaux joueurs sur la page du club.",
   },
   profile: {
+    appearance: 'Langue et apparence', manageHint: 'Vos ligues et clubs', manageCreateHint: 'Créer une ligue ou un club', playerHint: 'Liez votre profil pour pointer', transferHint: 'Changer de club', childrenHint: 'Pointer pour vos enfants', passwordShortHint: 'Se connecter sans e-mail',
     manage: 'Gérer', settings: 'Réglages',
     password: 'Mot de passe', passwordHint: 'Définissez un mot de passe pour vous connecter sans attendre d’e-mail.', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer', passwordSaved: 'Mot de passe enregistré.',
     title: 'Profil', signedOut: 'Scores, classements et calendriers sont ouverts à tous. Connectez-vous pour confirmer votre présence ou gérer une ligue ou un club.',
@@ -865,6 +867,7 @@ export const de: DeepStrings<Strings> = {
     allIn: 'Alle Vereinsspieler sind bereits im Kader. Neue Spieler zuerst auf der Vereinsseite hinzufügen.',
   },
   profile: {
+    appearance: 'Sprache & Design', manageHint: 'Deine Ligen und Vereine', manageCreateHint: 'Liga oder Verein gründen', playerHint: 'Profil verknüpfen zum Einchecken', transferHint: 'Zu einem anderen Verein wechseln', childrenHint: 'Für deine Kinder einchecken', passwordShortHint: 'Ohne E-Mail anmelden',
     manage: 'Verwalten', settings: 'Einstellungen',
     password: 'Passwort', passwordHint: 'Lege ein Passwort fest, um dich ohne E-Mail anzumelden.', newPassword: 'Neues Passwort', savePassword: 'Passwort speichern', passwordSaved: 'Passwort gespeichert.',
     title: 'Profil', signedOut: 'Ergebnisse, Tabellen und Spielpläne sind für alle offen. Melde dich an, um dich für Spiele anzumelden oder eine Liga oder einen Verein zu leiten.',
@@ -1238,6 +1241,7 @@ export const ja: DeepStrings<Strings> = {
     allIn: 'クラブの選手は全員このロースターにいます。新しい選手はクラブページで先に追加してください。',
   },
   profile: {
+    appearance: '言語と外観', manageHint: '自分のリーグとクラブ', manageCreateHint: 'リーグやクラブを作成', playerHint: 'プロフィールを連携して出欠登録', transferHint: '別のクラブへ移籍', childrenHint: '子どもの出欠を登録', passwordShortHint: 'メールなしでログイン',
     manage: '管理', settings: '設定',
     password: 'パスワード', passwordHint: 'パスワードを設定すると、メールを待たずにログインできます。', newPassword: '新しいパスワード', savePassword: 'パスワードを保存', passwordSaved: 'パスワードを保存しました。',
     title: 'プロフィール', signedOut: 'スコア・順位表・日程は誰でも見られます。出欠登録やリーグ・クラブの運営にはログインしてください。',
