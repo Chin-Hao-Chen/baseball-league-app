@@ -2,11 +2,11 @@ import { useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
 import { GuardianLink } from '@/components/guardian-link';
-import { ManageSection } from '@/components/manage-section';
+import { CreateOrg, ManageSection } from '@/components/manage-section';
 import { PlayerLink } from '@/components/player-link';
 import { SignInPrompt } from '@/components/sign-in-prompt';
 import { ThemedText } from '@/components/themed-text';
-import { AddPanel, Button, Card, ErrorText, Field, IconTile, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
+import { AddPanel, Button, Card, ErrorText, Field, ListItem, Screen, Section, Segmented, TeamBadge } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { languageNames, type Lang } from '@/i18n/strings';
 import { useAuth } from '@/lib/auth';
@@ -72,12 +72,7 @@ export default function ProfileScreen() {
       {invites.length === 0 ? (
         <AddPanel label={roles.players.length ? t('sandlot.linkAnotherTitle') : t('profile.claim')}>{() => <PlayerLink showLinked={false} />}</AddPanel>
       ) : null}
-      <ListItem
-        href="/welcome"
-        leading={<IconTile name="compass" />}
-        title={t('profile.setup')}
-        subtitle={t('profile.setupHint')}
-      />
+      <CreateOrg />
       </Section>
       <SetPassword />
       {languagePicker}

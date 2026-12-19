@@ -28,16 +28,22 @@ function AppStack() {
   const colorScheme = useColorScheme();
   const { t } = useI18n();
   const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
-  const { session, onboarded } = useAuth();
+  const { session, onboarded, invites, guardianInvites, finishOnboarding } = useAuth();
   usePushNotifications(session?.user.id);
   const pathname = usePathname();
 
-  // 第一次登入後顯示引導頁（選身分、連結球員檔案）
+  // 第一次登入：俱樂部已用這個 Email 登記球員或家長時，才開引導頁確認「這是你嗎？」；
+  // 沒有邀請就直接完成，不讓使用者選身分
+  const hasInvite = invites.length > 0 || guardianInvites.length > 0;
   useEffect(() => {
     if (!session || onboarded !== false) return;
+    if (!hasInvite) {
+      finishOnboarding();
+      return;
+    }
     if (['/welcome', '/sign-in', '/auth-callback'].includes(pathname)) return;
     router.push('/welcome');
-  }, [session, onboarded, pathname]);
+  }, [session, onboarded, hasInvite, pathname, finishOnboarding]);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

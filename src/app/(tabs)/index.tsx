@@ -16,7 +16,7 @@ import { must, useLoad } from '@/lib/use-load';
 
 type Entry = { status: string; team: { id: string; name: string; logo_url: string | null } | null };
 
-// Home（由上往下）：即時比賽 → 聯盟排名表 → 觀看的聯盟（追蹤多個聯盟時，頂部可切換聯盟）；球員與家長最後再加上「我的下一場」可回覆出勤
+// Home（由上往下）：球員與家長先看到「我的下一場」可直接回覆出勤 → 即時比賽 → 聯盟排名表 → 觀看的聯盟（追蹤多個聯盟時可切換聯盟）
 export default function HomeScreen() {
   const { t } = useI18n();
   const { roles } = useAuth();
@@ -41,6 +41,11 @@ export default function HomeScreen() {
   return (
     <Screen tab title={t('home.title')} subtitle={t('explore.subtitle')} headerRight={<ProfileButton />}>
       <ErrorText message={error} />
+      {hasPeople ? (
+        <Section title={t('home.myNext')}>
+          <MyGames limit={3} />
+        </Section>
+      ) : null}
       {switchable ? (
         <Segmented scroll options={shownLeagues.map((l) => ({ value: l.id, label: l.name }))} value={league?.id ?? null} onChange={setPickedLeague} />
       ) : null}
@@ -71,11 +76,6 @@ export default function HomeScreen() {
         {leagues && leagues.length > 0 && !followingLeagues.length ? <EmptyState icon="star-outline" text={t('home.followHint')} /> : null}
       </Section>
 
-      {hasPeople ? (
-        <Section title={t('home.myNext')}>
-          <MyGames limit={3} />
-        </Section>
-      ) : null}
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 // 介面文字。新增文字時先加到 en，再補上 fr / de / ja（型別會檢查有沒有漏）。
 export const en = {
-  tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', profile: 'Profile' },
+  tabs: { home: 'Home', games: 'Games', stats: 'Stats', shop: 'Shop', explore: 'Explore', schedule: 'My games', manage: 'Manage', club: 'Club', profile: 'Profile' },
   home: {
     title: 'Home', myNext: 'My next games', following: 'Following', latest: 'Latest games', leagues: 'Leagues',
     live: 'Live games', standings: 'Standings', watchedLeagues: 'Leagues you follow',
@@ -13,6 +13,7 @@ export const en = {
   },
   stats: { title: 'Stats', subtitle: 'Player leaders for every competition', empty: 'No competitions yet.', more: 'Player stats arrive with live scoring.' },
   shop: { title: 'Shop', soonTitle: 'Coming soon', soon: 'Club shops are on the way: jerseys, caps and more, straight from your club.' },
+  club: { title: 'Club', subtitle: 'Your clubs and every club to follow', signIn: 'Sign in to see your clubs and manage them.', create: 'Create a club', createHint: 'Run your own club: teams, roster, games and attendance.', mine: 'My clubs', browse: 'Browse clubs', search: 'Search clubs', none: 'No clubs yet.', noMatch: 'No clubs match.', noneMine: "You're not in a club yet. Start one, or follow teams from the clubs below.", teams: '{n} teams', leagues: '{n} leagues', playerOf: 'Player', parentOf: 'Parent of {name}', manage: 'Manage', teamsTitle: 'Teams', players: 'Players', games: 'Recent games', noTeams: 'No teams yet.', noPlayers: 'No players yet.', noGames: 'No games yet.', leaguesTitle: 'Leagues' },
   follow: { follow: 'Follow', following: 'Following' },
   common: {
     save: 'Save', cancel: 'Cancel', search: 'Search', accept: 'Accept', decline: 'Decline', approve: 'Approve',
@@ -82,6 +83,7 @@ export const en = {
     myClub: 'My club', myClubHint: 'Invitations, teams, players, entries',
     createLeague: 'Create a league', createLeagueHint: 'Run competitions, invite clubs and build the schedule.',
     createClub: 'Create a club', createClubHint: 'A club joins a league by invitation.',
+    createOrg: 'Start a league or club', kindLeague: 'League', kindClub: 'Club',
     name: 'Name', noLeague: "You haven't created a league yet.", noClub: "You haven't created a club yet.",
   },
   manageLeague: {
@@ -116,9 +118,8 @@ export const en = {
   },
   profile: {
     manage: 'Manage', settings: 'Settings',
-    setup: 'Choose how you use the app', setupHint: 'Player, parent, fan or league/club admin',
     password: 'Password', passwordHint: 'Set a password so you can sign in without waiting for an email.', newPassword: 'New password', savePassword: 'Save password', passwordSaved: 'Password saved.',
-    title: 'Profile', signedOut: 'Fans can follow games without an account. Players and admins, please sign in.',
+    title: 'Profile', signedOut: 'Scores, standings and schedules are open to everyone. Sign in to check in for games or run a league or club.',
     signInOrUp: 'Sign in', account: 'Signed in as', player: 'My player profile',
     claim: 'Link your player profile', claimHint: 'Enter the claim code from your club to check in and see your stats.',
     claimCode: 'Claim code', claimButton: 'Link', language: 'Language', signOut: 'Sign out',
@@ -132,15 +133,11 @@ export const en = {
     claimButton: 'Add child', addAnother: 'Add another child', remove: 'Remove',
   },
   welcome: {
-    parent: 'I’m a parent of a player', parentHint: 'Follow your child’s games and reply to attendance',
-    title: 'Welcome!', subtitle: 'Where would you like to start? Everything stays available, and you can open this again from your profile.',
-    player: 'I play for a club', playerHint: 'Check in for games and see your team schedule',
-    fan: 'I follow games', fanHint: 'Scores, standings and schedules',
-    admin: 'I run a league or club', adminHint: 'Create competitions, teams and schedules',
+    title: 'Welcome!', subtitle: 'Your club has already added you. Confirm below so you can check in for games.',
     inviteTitle: 'Is this you?', invite: '{club} added you as {name}.', inviteYes: 'Yes, that’s me', inviteNo: 'Not me',
     linked: 'You’re linked to {name} at {club}.',
     noInvite: 'Your club can add your email ({email}) to your player profile and it will appear here. Or enter the claim code they gave you.',
-    continue: 'Continue', skip: 'Skip for now',
+    continue: 'Continue',
   },
   signIn: {
     title: 'Sign in', intro: "Enter your email and we'll send you a 6-digit code. New here? Your account is created automatically.",
@@ -380,7 +377,7 @@ type Strings = typeof en;
 type DeepStrings<T> = { [K in keyof T]: T[K] extends string ? string : DeepStrings<T[K]> };
 
 export const fr: DeepStrings<Strings> = {
-  tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', profile: 'Profil' },
+  tabs: { home: 'Accueil', games: 'Matchs', stats: 'Stats', shop: 'Boutique', explore: 'Explorer', schedule: 'Mes matchs', manage: 'Gérer', club: 'Club', profile: 'Profil' },
   home: {
     title: 'Accueil', myNext: 'Mes prochains matchs', following: 'Suivis', latest: 'Derniers matchs', leagues: 'Ligues',
     live: 'Matchs en direct', standings: 'Classement', watchedLeagues: 'Ligues suivies',
@@ -393,6 +390,7 @@ export const fr: DeepStrings<Strings> = {
   },
   stats: { title: 'Stats', subtitle: 'Meilleurs joueurs de chaque compétition', empty: 'Aucune compétition pour le moment.', more: 'Les statistiques des joueurs arriveront avec la saisie en direct.' },
   shop: { title: 'Boutique', soonTitle: 'Bientôt disponible', soon: 'Les boutiques des clubs arrivent : maillots, casquettes et plus, directement de votre club.' },
+  club: { title: 'Club', subtitle: 'Vos clubs et tous les clubs à suivre', signIn: 'Connectez-vous pour voir et gérer vos clubs.', create: 'Créer un club', createHint: 'Gérez votre club : équipes, effectif, matchs et présences.', mine: 'Mes clubs', browse: 'Parcourir les clubs', search: 'Rechercher un club', none: 'Aucun club pour le moment.', noMatch: 'Aucun club ne correspond.', noneMine: "Vous n'êtes dans aucun club. Créez-en un ou suivez des équipes ci-dessous.", teams: '{n} équipes', leagues: '{n} ligues', playerOf: 'Joueur', parentOf: 'Parent de {name}', manage: 'Gérer', teamsTitle: 'Équipes', players: 'Joueurs', games: 'Matchs récents', noTeams: 'Aucune équipe pour le moment.', noPlayers: 'Aucun joueur pour le moment.', noGames: 'Aucun match pour le moment.', leaguesTitle: 'Ligues' },
   follow: { follow: 'Suivre', following: 'Suivi' },
   common: {
     save: 'Enregistrer', cancel: 'Annuler', search: 'Rechercher', accept: 'Accepter', decline: 'Refuser', approve: 'Approuver',
@@ -462,6 +460,7 @@ export const fr: DeepStrings<Strings> = {
     myClub: 'Mon club', myClubHint: 'Invitations, équipes, joueurs, inscriptions',
     createLeague: 'Créer une ligue', createLeagueHint: 'Organisez des compétitions, invitez des clubs et faites le calendrier.',
     createClub: 'Créer un club', createClubHint: 'Un club rejoint une ligue sur invitation.',
+    createOrg: 'Créer une ligue ou un club', kindLeague: 'Ligue', kindClub: 'Club',
     name: 'Nom', noLeague: "Vous n'avez pas encore créé de ligue.", noClub: "Vous n'avez pas encore créé de club.",
   },
   manageLeague: {
@@ -496,9 +495,8 @@ export const fr: DeepStrings<Strings> = {
   },
   profile: {
     manage: 'Gérer', settings: 'Réglages',
-    setup: 'Choisir votre utilisation', setupHint: 'Joueur, parent, fan ou responsable de ligue/club',
     password: 'Mot de passe', passwordHint: 'Définissez un mot de passe pour vous connecter sans attendre d’e-mail.', newPassword: 'Nouveau mot de passe', savePassword: 'Enregistrer', passwordSaved: 'Mot de passe enregistré.',
-    title: 'Profil', signedOut: 'Les fans peuvent suivre les matchs sans compte. Joueurs et responsables, connectez-vous.',
+    title: 'Profil', signedOut: 'Scores, classements et calendriers sont ouverts à tous. Connectez-vous pour confirmer votre présence ou gérer une ligue ou un club.',
     signInOrUp: 'Se connecter', account: 'Connecté en tant que', player: 'Mon profil de joueur',
     claim: 'Lier mon profil de joueur', claimHint: 'Saisissez le code de votre club pour confirmer votre présence et voir vos statistiques.',
     claimCode: 'Code', claimButton: 'Lier', language: 'Langue', signOut: 'Se déconnecter',
@@ -512,15 +510,11 @@ export const fr: DeepStrings<Strings> = {
     claimButton: 'Ajouter un enfant', addAnother: 'Ajouter un autre enfant', remove: 'Retirer',
   },
   welcome: {
-    parent: 'Je suis parent d’un joueur', parentHint: 'Suivez les matchs de votre enfant et répondez pour sa présence',
-    title: 'Bienvenue !', subtitle: 'Par où voulez-vous commencer ? Tout reste accessible et vous pouvez rouvrir cet écran depuis votre profil.',
-    player: 'Je joue dans un club', playerHint: 'Confirmez votre présence et voyez le calendrier de votre équipe',
-    fan: 'Je suis les matchs', fanHint: 'Scores, classements et calendriers',
-    admin: 'Je gère une ligue ou un club', adminHint: 'Créez compétitions, équipes et calendriers',
+    title: 'Bienvenue !', subtitle: 'Votre club vous a déjà ajouté. Confirmez ci-dessous pour pouvoir répondre aux convocations.',
     inviteTitle: 'Est-ce vous ?', invite: '{club} vous a ajouté comme {name}.', inviteYes: 'Oui, c’est moi', inviteNo: 'Ce n’est pas moi',
     linked: 'Vous êtes lié à {name} ({club}).',
     noInvite: 'Votre club peut ajouter votre e-mail ({email}) à votre profil de joueur ; il apparaîtra ici. Ou saisissez le code reçu.',
-    continue: 'Continuer', skip: 'Plus tard',
+    continue: 'Continuer',
   },
   signIn: {
     title: 'Connexion', intro: 'Saisissez votre e-mail, nous vous enverrons un code à 6 chiffres. Nouveau ? Votre compte est créé automatiquement.',
@@ -757,7 +751,7 @@ export const fr: DeepStrings<Strings> = {
 };
 
 export const de: DeepStrings<Strings> = {
-  tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', profile: 'Profil' },
+  tabs: { home: 'Start', games: 'Spiele', stats: 'Statistik', shop: 'Shop', explore: 'Entdecken', schedule: 'Meine Spiele', manage: 'Verwalten', club: 'Verein', profile: 'Profil' },
   home: {
     title: 'Start', myNext: 'Meine nächsten Spiele', following: 'Gefolgt', latest: 'Neueste Spiele', leagues: 'Ligen',
     live: 'Live-Spiele', standings: 'Tabelle', watchedLeagues: 'Gefolgte Ligen',
@@ -770,6 +764,7 @@ export const de: DeepStrings<Strings> = {
   },
   stats: { title: 'Statistik', subtitle: 'Bestenlisten aller Wettbewerbe', empty: 'Noch keine Wettbewerbe.', more: 'Spielerstatistiken kommen mit der Live-Erfassung.' },
   shop: { title: 'Shop', soonTitle: 'Demnächst', soon: 'Vereinsshops sind unterwegs: Trikots, Caps und mehr direkt von deinem Verein.' },
+  club: { title: 'Verein', subtitle: 'Deine Vereine und alle Vereine zum Folgen', signIn: 'Melde dich an, um deine Vereine zu sehen und zu verwalten.', create: 'Verein gründen', createHint: 'Führe deinen Verein: Teams, Kader, Spiele und Anwesenheit.', mine: 'Meine Vereine', browse: 'Vereine entdecken', search: 'Vereine suchen', none: 'Noch keine Vereine.', noMatch: 'Kein Verein gefunden.', noneMine: 'Du bist noch in keinem Verein. Gründe einen oder folge Teams aus den Vereinen unten.', teams: '{n} Teams', leagues: '{n} Ligen', playerOf: 'Spieler', parentOf: 'Elternteil von {name}', manage: 'Verwalten', teamsTitle: 'Teams', players: 'Spieler', games: 'Letzte Spiele', noTeams: 'Noch keine Teams.', noPlayers: 'Noch keine Spieler.', noGames: 'Noch keine Spiele.', leaguesTitle: 'Ligen' },
   follow: { follow: 'Folgen', following: 'Gefolgt' },
   common: {
     save: 'Speichern', cancel: 'Abbrechen', search: 'Suchen', accept: 'Annehmen', decline: 'Ablehnen', approve: 'Genehmigen',
@@ -839,6 +834,7 @@ export const de: DeepStrings<Strings> = {
     myClub: 'Mein Verein', myClubHint: 'Einladungen, Teams, Spieler, Anmeldungen',
     createLeague: 'Liga erstellen', createLeagueHint: 'Wettbewerbe führen, Vereine einladen, Spielplan erstellen.',
     createClub: 'Verein erstellen', createClubHint: 'Vereine treten einer Liga auf Einladung bei.',
+    createOrg: 'Liga oder Verein gründen', kindLeague: 'Liga', kindClub: 'Verein',
     name: 'Name', noLeague: 'Du hast noch keine Liga erstellt.', noClub: 'Du hast noch keinen Verein erstellt.',
   },
   manageLeague: {
@@ -873,9 +869,8 @@ export const de: DeepStrings<Strings> = {
   },
   profile: {
     manage: 'Verwalten', settings: 'Einstellungen',
-    setup: 'Nutzung der App wählen', setupHint: 'Spieler, Eltern, Fan oder Liga-/Vereinsleitung',
     password: 'Passwort', passwordHint: 'Lege ein Passwort fest, um dich ohne E-Mail anzumelden.', newPassword: 'Neues Passwort', savePassword: 'Passwort speichern', passwordSaved: 'Passwort gespeichert.',
-    title: 'Profil', signedOut: 'Fans können Spiele ohne Konto verfolgen. Spieler und Verantwortliche bitte anmelden.',
+    title: 'Profil', signedOut: 'Ergebnisse, Tabellen und Spielpläne sind für alle offen. Melde dich an, um dich für Spiele anzumelden oder eine Liga oder einen Verein zu leiten.',
     signInOrUp: 'Anmelden', account: 'Angemeldet als', player: 'Mein Spielerprofil',
     claim: 'Spielerprofil verknüpfen', claimHint: 'Gib den Code deines Vereins ein, um dich für Spiele anzumelden und deine Statistiken zu sehen.',
     claimCode: 'Code', claimButton: 'Verknüpfen', language: 'Sprache', signOut: 'Abmelden',
@@ -889,15 +884,11 @@ export const de: DeepStrings<Strings> = {
     claimButton: 'Kind hinzufügen', addAnother: 'Weiteres Kind hinzufügen', remove: 'Entfernen',
   },
   welcome: {
-    parent: 'Ich bin Elternteil eines Spielers', parentHint: 'Spiele deines Kindes verfolgen und für es zu- oder absagen',
-    title: 'Willkommen!', subtitle: 'Womit möchtest du anfangen? Alles bleibt verfügbar, und du kannst das hier jederzeit im Profil wieder öffnen.',
-    player: 'Ich spiele in einem Verein', playerHint: 'Für Spiele zusagen und den Teamkalender sehen',
-    fan: 'Ich verfolge Spiele', fanHint: 'Ergebnisse, Tabellen und Spielpläne',
-    admin: 'Ich leite eine Liga oder einen Verein', adminHint: 'Wettbewerbe, Teams und Spielpläne erstellen',
+    title: 'Willkommen!', subtitle: 'Dein Verein hat dich bereits eingetragen. Bestätige es unten, damit du dich für Spiele anmelden kannst.',
     inviteTitle: 'Bist du das?', invite: '{club} hat dich als {name} eingetragen.', inviteYes: 'Ja, das bin ich', inviteNo: 'Nicht ich',
     linked: 'Du bist mit {name} ({club}) verknüpft.',
     noInvite: 'Dein Verein kann deine E-Mail ({email}) in deinem Spielerprofil eintragen, dann erscheint es hier. Oder gib den erhaltenen Code ein.',
-    continue: 'Weiter', skip: 'Später',
+    continue: 'Weiter',
   },
   signIn: {
     title: 'Anmelden', intro: 'Gib deine E-Mail ein, wir senden dir einen 6-stelligen Code. Neu hier? Dein Konto wird automatisch erstellt.',
@@ -1134,7 +1125,7 @@ export const de: DeepStrings<Strings> = {
 };
 
 export const ja: DeepStrings<Strings> = {
-  tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', profile: 'プロフィール' },
+  tabs: { home: 'ホーム', games: '試合', stats: 'スタッツ', shop: 'ショップ', explore: '探す', schedule: '自分の試合', manage: '管理', club: 'クラブ', profile: 'プロフィール' },
   home: {
     title: 'ホーム', myNext: '次の試合', following: 'フォロー中', latest: '最新の試合', leagues: 'リーグ',
     live: 'ライブ中の試合', standings: '順位表', watchedLeagues: 'フォロー中のリーグ',
@@ -1147,6 +1138,7 @@ export const ja: DeepStrings<Strings> = {
   },
   stats: { title: 'スタッツ', subtitle: '各大会の個人成績ランキング', empty: 'まだ大会はありません。', more: '選手成績はライブ記録の導入後に追加されます。' },
   shop: { title: 'ショップ', soonTitle: '近日公開', soon: 'クラブショップを準備中です。ユニフォームや帽子などをクラブから直接購入できます。' },
+  club: { title: 'クラブ', subtitle: '自分のクラブと、フォローできるすべてのクラブ', signIn: 'ログインすると自分のクラブを確認・管理できます。', create: 'クラブを作成', createHint: 'チーム、選手名簿、試合、出欠をまとめて管理できます。', mine: '自分のクラブ', browse: 'クラブを探す', search: 'クラブを検索', none: 'クラブはまだありません。', noMatch: '該当するクラブはありません。', noneMine: 'まだクラブに入っていません。クラブを作るか、下のクラブのチームをフォローしましょう。', teams: '{n}チーム', leagues: '{n}リーグ', playerOf: '選手', parentOf: '{name}の保護者', manage: '管理', teamsTitle: 'チーム', players: '選手', games: '最近の試合', noTeams: 'チームはまだありません。', noPlayers: '選手はまだいません。', noGames: '試合はまだありません。', leaguesTitle: 'リーグ' },
   follow: { follow: 'フォロー', following: 'フォロー中' },
   common: {
     save: '保存', cancel: 'キャンセル', search: '検索', accept: '承諾', decline: '辞退', approve: '承認',
@@ -1216,6 +1208,7 @@ export const ja: DeepStrings<Strings> = {
     myClub: 'マイクラブ', myClubHint: '招待・チーム・選手・エントリー',
     createLeague: 'リーグを作成', createLeagueHint: '大会を運営し、クラブを招待して日程を組めます。',
     createClub: 'クラブを作成', createClubHint: 'クラブは招待を受けてリーグに参加します。',
+    createOrg: 'リーグやクラブを作成', kindLeague: 'リーグ', kindClub: 'クラブ',
     name: '名前', noLeague: 'まだリーグを作成していません。', noClub: 'まだクラブを作成していません。',
   },
   manageLeague: {
@@ -1250,9 +1243,8 @@ export const ja: DeepStrings<Strings> = {
   },
   profile: {
     manage: '管理', settings: '設定',
-    setup: 'アプリの使い方を選ぶ', setupHint: '選手・保護者・ファン・リーグ／クラブ運営',
     password: 'パスワード', passwordHint: 'パスワードを設定すると、メールを待たずにログインできます。', newPassword: '新しいパスワード', savePassword: 'パスワードを保存', passwordSaved: 'パスワードを保存しました。',
-    title: 'プロフィール', signedOut: 'ファンはアカウントなしで試合を見られます。選手と管理者はログインしてください。',
+    title: 'プロフィール', signedOut: 'スコア・順位表・日程は誰でも見られます。出欠登録やリーグ・クラブの運営にはログインしてください。',
     signInOrUp: 'ログイン', account: 'ログイン中のアカウント', player: '選手プロフィール',
     claim: '選手プロフィールと連携', claimHint: 'クラブから受け取ったコードを入力すると、出欠登録や成績の確認ができます。',
     claimCode: '連携コード', claimButton: '連携する', language: '言語', signOut: 'ログアウト',
@@ -1266,15 +1258,11 @@ export const ja: DeepStrings<Strings> = {
     claimButton: '子どもを追加', addAnother: '別の子どもを追加', remove: '解除',
   },
   welcome: {
-    parent: '選手の保護者', parentHint: 'お子さんの試合を確認し、出欠を代わりに回答',
-    title: 'ようこそ！', subtitle: 'どこから始めますか？ほかの機能もすべて使えます。この画面はプロフィールからいつでも開けます。',
-    player: 'クラブでプレーしている', playerHint: '出欠登録とチームの日程確認',
-    fan: '試合を観たい', fanHint: 'スコア・順位表・日程',
-    admin: 'リーグやクラブを運営している', adminHint: '大会・チーム・日程の作成',
+    title: 'ようこそ！', subtitle: 'クラブがすでにあなたを登録しています。下で確認すると、試合の出欠登録ができます。',
     inviteTitle: 'これはあなたですか？', invite: '{club}があなたを{name}として登録しました。', inviteYes: 'はい、私です', inviteNo: '違います',
     linked: '{club}の{name}と連携済みです。',
     noInvite: 'クラブが選手プロフィールにあなたのメールアドレス（{email}）を登録すると、ここに表示されます。もらったコードを入力することもできます。',
-    continue: '続ける', skip: 'あとで',
+    continue: '続ける',
   },
   signIn: {
     title: 'ログイン', intro: 'メールアドレスを入力すると、6桁の確認コードが届きます。初めての方はアカウントが自動で作成されます。',
